@@ -238,7 +238,7 @@ A paper shop floor, 38 m. **Its rule:** whatever he touches ends up in the blue 
 him to the train. The greeter at the door bows and the bag hops onto his arm. Things stand in a tower out of the bag
 that leans against his acceleration and floats apart when he jumps. Each of the five movable-book mechanisms appears
 once, so the shop is also the showcase of the grammar. Text on paper is shop print only: the "blibli" fascia, price
-tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car seat.
+tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car seat, only if he paid (the courier took it); it hops onto the seat the first time.
 
 | # | x (m) | Mechanism | What happens | His line |
 |---|---|---|---|---|
@@ -246,7 +246,7 @@ tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car s
 | 2 | 11 | Can pyramid **pull-tab** | The bottom can slides out into the bag; a held breath, a clerk's head pops up, the pyramid comes down and rolls everywhere (one for his head); the cans hop back in stop-motion. Second pull: only the top can drops, into the bag | "I only wanted the bottom one." |
 | 3 | 17.5 | Fitting room **flap** | The curtain drops in front of him, three rustles, the old look is tossed over the top, it snaps up on the next (glasses, cap, bow tie, all three). He keeps wearing it, price tag swinging, for the rest of the day | "Tag stays on. That's the look." |
 | 4 | 24 | Surprise box **pop-up** | Springs by itself as he walks past (the rusher's punch); the toy hops onto his tower. A pushes it back in for the next toy | "Didn't need it. Bought it anyway." |
-| 5 | 30 | The till **slot** | Each thing hops over the scanner, one beep up a scale, while the receipt chatters out; ka-ching, the stamp; the sealed bag slides down a chute into a courier's box and the courier pops a wheelie off to the trains | "Do I still get the staff discount?" (the stop's one wink) |
+| 5 | 30 | The till **slot** | Each thing hops over the scanner, one beep up a scale, while the receipt chatters out; ka-ching, the stamp; the sealed bag slides down a chute into a courier's box and the courier pops a wheelie off to the trains | "Staff discount: expired. It'll beat me to the train." (the stop's one wink, and the plant for the bag on the seat) |
 | ★ | 33 | Sale bell (jump) | A wave of SALE flags drops right to left, prices are struck through, a stampede of shoppers pours in from the trains and back out with bags, coupons flutter, the shelves restock | "Flash sale! Who rang that? Oh. Me." |
 
 Unmarked juice: three shelves whose goods stand up as he comes near, two strollers with bags, the greeter's bow.
@@ -444,3 +444,57 @@ briefcase and heavy lids; this reverses an earlier choice of the spiky-crop figu
 people as one family in three builds with their own expressions, the car interior as relief, the shop's objects as
 folded volumes turned to the camera, then the platform and terminus pieces. Also from the spec, not built: the ticket
 feeding out of the gate's reader at print time.
+
+
+### Pass 7: the owner's console, a listening pass, and a second player-side review
+
+**Owner's calls.** Keep the spiky-crop hero. Trim the one-page Blibli entry to its role and two sentences (no stack).
+The art guide is reference only; what was removed from it is not a concern. The console gets the owner's layout: left
+joy-con stick, X, Y; right joy-con A, B, a right stick (§2.1). The till's line is the lead's to iterate.
+
+**The console (Fable 5.2, xhigh).** Y goes straight to the contact side; X keeps "bring up, flip, put away". The right
+stick is free juice (he tips and stretches; the bag tower sways). Dead presses answer: B with nothing open shrugs, X or
+Y before the gate wiggles the reader's tab. A is the one saturated button and the largest. The board's A is a coral
+disc. A phone starts as touch, so the board names taps from the first frame.
+
+**Listening.** `listen.html` plays every family and every recorded beat through the game's own synth and master chain;
+`tests/listen.mjs` records a scripted first visit (?rec writes down every sound with a tag) and measures it offline:
+the loudest 100 ms against the punch, and what a phone speaker loses below 400 Hz. The first measurement was wrong for
+short sounds (the master compressor starts from rest and ducked anything at time zero); renders now start 0.5 s in.
+
+| Measured | Before | Change | After |
+|---|---|---|---|
+| Brace chime vs punch | −2 dB over its place | trim −1.8 dB | −4.1 (target −4) |
+| Door ticks | 6 dB over (closing) | trim | −10.6, last second −7.3 (targets −11, −8) |
+| His steps, the prompt | 4–6 dB over | trims | −17, −15.5 |
+| Clack, crumple, paper | 3–6 dB over | trims | within 1.3 dB |
+| Phone loss: punch / doors / bonk | 10–16 dB | partners above 400 Hz (the chunk an octave and a fifth up, a high door hiss, a mid bonk) | 9 / 7.8 / 10 dB |
+| Every family | — | — | within 2 dB of the ladder |
+
+In context the ladder holds: the punch tops every beat, the train and brace sit 3–5 dB under it, the toys 7–9, his steps
+about 16. Only the idle rumble loses more than 10 dB on a phone, which is ambience. Still to do: one listen on a laptop
+and a phone, by ear.
+
+**Review (Fable 5.2, high, through Playwright).** The pop-up is the best beat in the car; the terminus is strong; the
+shop reads as a shop in about a second; the ticket's big card is excellent. Fixes applied:
+
+| Found | Change | Measured after |
+|---|---|---|
+| P0: taps on the big ticket walked him or jumped him (the tap test looked for a class nothing had) | taps on `.ticket-big` and the end card stay there | flip and close on a phone: he does not move |
+| P0: on a phone held upright the stop's tag and his lines ran off the screen and covered the fascia | every pin is kept 8 px inside the screen; tags and lines wrap (86 vw at most); the tag sits at 4.4 m | the whole line shows, clear of the fascia |
+| P0: upright phone, in the hands: a 240 px screen, 15–22 px buttons | the screen takes 96 vw (350 × 187 px), the joy-cons sit side by side under it; the sign's trade line is larger | buttons 45–60 px, sticks 49–67 px |
+| P1: the bag never reached the train in the player's mind | the bag leaves his arm when the courier takes it; a 0.5 × 0.6 m bag with handles, its print and the receipt rides the seat only if he paid, and hops on as the doors shut | seen on ride 2 |
+| P1: masher trapped in the fitting room | re-arms only once he is out of reach, or 0.9 s after the change | — |
+| P1: a runner got 1 of 5 | reach 1.3 → 1.7 m for the lamp, cans and till | — |
+| P1: ride 2 began under the page turn | until he has held once, ride from a stop waits 0.6 s; the hint stays until he has held a brake | strap held on ride 2 in the scripted run |
+| P1: the sale wave was off screen | the camera pulls back to 22 m over x 29 for 2.6 s; flags at seven places including either side of the bell | — |
+| P1: the bell looked like a lamp | a crimson SALE tag on its tassel; the courier clips it on the way out (a quiet ding) | — |
+| P1: the crumple read as "goes thin" | zigzag ×4, the first pose held 0.6 s, alternate pleats 18% lighter | — |
+| P1: no push-in | working a toy leans the camera in ×1.12 for 0.6 s (2.7 s for the cans); none under reduced motion | — |
+| P2 | the turn-sideways note only in the car, 4 s; a tap dot instead of "A" on touch; the price tag doubled; shelves stock up from 7 m; under reduced motion the pop-up is there 0.3 s before the stop; the gate's tab answers X or Y at 1.5× | — |
+
+Coral audit, again: the station sign's underline was coral, 1.5 m over the first tab; it is ink now, here and at the
+terminus. Idle strap rings are cream; they turn coral only in the hold window.
+
+M6 re-checked on an iPhone 13 upright, taps only, sound off: contact side 5.5 s, standing in Blibli 24.4 s (24.7 s
+under reduced motion), no errors. `tests/scene.mjs blibli`: 5 of 5 and the star. `tests/play.mjs`: Blibli at 24.1 s.
