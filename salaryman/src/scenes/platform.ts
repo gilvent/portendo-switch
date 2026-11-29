@@ -28,13 +28,11 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   group.add(box(16.5, .2, 3, '#4a4d52', 0, -1.5, -3.8));
   const wall = box(30, 6, .3, '#dfe2e6', 0, -1.4, -6.2); wall.castShadow = false; group.add(wall);
   group.add(box(30, .5, .32, '#35b58a', 0, 1.0, -6.2));
-  // Stairs he came down, at the left.
-  for (let i = 0; i < 6; i++) group.add(box(1.4, .3 + i * .3, .6, '#b9bdc3', -8.2 + i * .0, 0, -1.6 + i * .0).translateX(-.0));
   // The station sign: who and what, before any input.
   const sign = new THREE.Group(); sign.position.set(-3.6, 4.1, -1.5);
   const signCard = card(4.2, 1.35, (g, W, H) => {
-    rrect(g, 0, 0, W, H, 18, '#fffaf0'); g.fillStyle = '#e8552d'; g.fillRect(0, H - 22, W, 12); g.fillStyle = '#35b58a'; g.fillRect(0, H - 10, W, 10);
-    label(g, PERSON.name, W / 2, H * .36, H * .38, '#23262b', 'center', 700); label(g, PERSON.trade, W / 2, H * .72, H * .16, '#62676f', 'center', 600);
+    rrect(g, 0, 0, W, H, 18, '#fffaf0'); g.fillStyle = '#23262b'; g.fillRect(0, H - 22, W, 12); g.fillStyle = '#35b58a'; g.fillRect(0, H - 10, W, 10);
+    label(g, PERSON.name, W / 2, H * .33, H * .36, '#23262b', 'center', 700); label(g, PERSON.trade, W / 2, H * .68, H * .22, '#3d4148', 'center', 600, W - 40);
   });
   signCard.position.y = -1.35; signCard.rotation.x = 0;
   const rods = [-1.5, 1.5].map(x => { const r = box(.04, 1.2, .04, '#5c6168', x, -.15, 0); sign.add(r); return r; });

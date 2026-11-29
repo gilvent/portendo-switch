@@ -15,6 +15,8 @@ export type Kit = {
   // Tell a fact: caption by the thing, and punch its hole the first time.
   tell: (g: Game, id: string, text: string, at: THREE.Vector3, star?: boolean) => void;
   tab: typeof tab;
+  // A set piece may take the camera for a moment (the sale wave): centre x, distance, until (game time).
+  view: { x: number; dist: number; until: number } | null;
 };
 export type StationLook = { floor: string; wall: string; sky: string; trim?: string };
 export function station(i: number, width: number, look: StationLook, build: (k: Kit) => void, secret?: { x: number; y: number; obj: THREE.Object3D }): Place {
@@ -28,7 +30,7 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
   }
   const mechs: Mech[] = [], parts: Part[] = [];
   const kit: Kit = {
-    group, mechs, parts, color: st.color, id: st.id, tab,
+    group, mechs, parts, color: st.color, id: st.id, tab, view: null,
     // The hole is punched with the snap; his line comes after the settle, over his head.
     tell(g, id, text, _at, star = false) { g.punch(st.id, id, star); const place = g.place; setTimeout(() => { if (g.place === place) g.say(text); }, 400); }
   };
@@ -49,10 +51,13 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
       g.hero.place(-1.4, 0, 1); g.hero.body.vx = 3; g.stage.scene.background = new THREE.Color(look.sky);
       if (!g.save.visited.includes(st.id)) g.save.visited.push(st.id);
       parts.forEach(p => p.enter?.(g));
-      setTimeout(() => g.pins.show('title', `<span><b>${st.name}</b> · ${st.pin ?? st.role}</span>`, new THREE.Vector3(2, 3.3, 0), 'tag', 3800), 500);
+      setTimeout(() => g.pins.show('title', `<span><b>${st.name}</b> · ${st.pin ?? st.role}</span>`, new THREE.Vector3(2, 4.4, 0), 'tag', 3800), 500);
     },
     exit(g: Game) { parts.forEach(p => p.exit?.(g)); },
-    camera(g: Game) { const hw = g.stage.halfWidth(16.5), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.hero.body.x + lead)), y: 1.95, z: 0, dist: 16.5, pitch: .11, yaw: 0 }; },
+    camera(g: Game) {
+      if (kit.view && g.time < kit.view.until) { g.stage.want = { x: kit.view.x, y: 1.95, z: 0, dist: kit.view.dist, pitch: .11, yaw: 0 }; return; }
+      const dist = 16.5 / (g.time < g.pushUntil && !reducedMotion ? 1.12 : 1);
+      const hw = g.stage.halfWidth(16.5), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.hero.body.x + lead)), y: 1.95, z: 0, dist, pitch: .11, yaw: 0 }; },
     update(dt: number, g: Game) {
       for (const p of parts) {
         p.update?.(dt, g);

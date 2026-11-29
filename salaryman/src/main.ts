@@ -15,6 +15,7 @@ import { Ticket } from './game/ticket.ts';
 
 const shell = new Shell(document.getElementById('app')!);
 const game = new Game(shell);
+let turnNoted = false;
 const car = trainCar();
 const ticket = new Ticket(shell, game);
 const card = new EndCard(shell, game);
@@ -23,6 +24,8 @@ game.listeners.add((e, d) => {
   if (e === 'board') { sfx.whirr(); void shell.dock(async () => { await game.go(car, 'platform', false); sfx.clack(); game.stage.nudge(0, -.25); game.stage.shake(.6); sfx.whoosh(.8); setTimeout(() => sfx.ding(), 900); }); }
   if (e === 'getoff') void game.go(sceneFor(d as number), 'car');
   if (e === 'reboard') void game.go(car, 'stop');
+  // A phone held upright: the turn-sideways note shows in the car, the first time, for 4 s.
+  if (e === 'place' && d === 'car' && !turnNoted) { turnNoted = true; shell.root.classList.add('turn-note'); setTimeout(() => shell.root.classList.remove('turn-note'), 4000); }
   // The gate takes the ticket: it shows its front, turns over to his contact side, and the console comes out with his card.
   if (e === 'tap-out') ticket.take();
   if (e === 'end') setTimeout(() => { sfx.whoosh(.6, 2400, 400); void shell.undock(() => { ticket.el.hidden = true; sfx.clack(.7); }).then(() => card.show()); }, 400);

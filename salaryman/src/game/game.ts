@@ -20,11 +20,12 @@ export type Save = {
   firstStop: boolean;       // he has got off at a station at least once
   visited: StationId[];
   holds: number;            // successful strap holds
+  parcels: StationId[];     // what a courier has taken to the train for him (Blibli's paid bag)
 };
 export class Game {
   stage: Stage; hero = new Hero(); fx: Fx; pins: Pins; wipe: Wipe;
   place!: Place;
-  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0 };
+  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [] };
   near: Mech | null = null;
   busy = false;               // a transition is playing: input waits
   time = 0;
@@ -94,14 +95,16 @@ export class Game {
       if (this.near) this.useMech(this.near); else this.hero.jump();
     }
   }
+  // Working a mechanism leans the camera in (§2.8): the toy and his line in one glance.
+  pushUntil = 0;
   useMech(m: Mech) {
-    this.hero.release();
+    this.hero.release(); this.pushUntil = this.time + (m.push ?? .6);
     m.use(this);
   }
   // A finger on the scene walks him there; on a mechanism, he works it when he arrives.
   private tap(e: PointerEvent) {
     if (this.busy || !this.place) return;
-    if ((e.target as HTMLElement).closest('button,a,.ticket')) return;
+    if ((e.target as HTMLElement).closest('button,a,.ticket-big,.endcard')) return;
     const r = this.shell.screen.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     input.source = 'touch';
@@ -156,7 +159,7 @@ export class Game {
       if (d < (m.reach ?? 1.3) && d < nd) { nd = d; near = m; }
     }
     if (near !== this.near) { this.near = near; if (near) sfx.near(); }
-    if (near) this.pins.show('prompt', `<div class="prompt"><b>A</b>${typeof near.label === 'string' ? near.label : near.label()}</div>`, near.at, near.hurry?.() ? 'pin hurry' : 'pin');
+    if (near) this.pins.show('prompt', `<div class="prompt">${input.source === 'touch' ? '<b class="tap"></b>' : '<b>A</b>'}${typeof near.label === 'string' ? near.label : near.label()}</div>`, near.at, near.hurry?.() ? 'pin hurry' : 'pin');
     else this.pins.hide('prompt');
     p.camera(this);
   }

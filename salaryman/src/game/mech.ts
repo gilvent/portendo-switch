@@ -47,9 +47,9 @@ export function tab(dir: 'left' | 'right' | 'down' | 'up' | 'turn' = 'right', si
       if (poked && frame >= 4) poked = false;
       const out = alive && !done && (near < GRAMMAR.wiggleNear || poked) && frame < 4 && frame % 2 === 0;
       const k = back.step(0, dt);
-      if (reducedMotion) { mat.emissive.set(out ? '#5a1a08' : '#000'); slide.position.y = 0; slide.scale.setScalar(1); root.rotation.z = rot; return; }
+      if (reducedMotion) { mat.emissive.set(out ? (poked ? '#b33a12' : '#5a1a08') : '#000'); slide.position.y = 0; slide.scale.setScalar(1); root.rotation.z = rot; return; }
       if (turn) { root.rotation.z = rot + (out ? .18 : 0) + k * 2.2; slide.position.y = 0; }
-      else { slide.position.y = (out ? .08 : 0) + k; slide.scale.setScalar(out ? 1.1 : 1); }
+      else { slide.position.y = (out ? .08 : 0) + k; slide.scale.setScalar(out ? (poked ? 1.5 : 1.1) : 1); }
     },
     // Used: one frame out, then it settles back over 400 ms.
     kick() { back.x = .16; back.v = 0; },

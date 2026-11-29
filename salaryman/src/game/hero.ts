@@ -62,6 +62,9 @@ export class Hero {
     // His own sheet geometry: six vertical columns, unshared and flat-shaded, so he can fold like a concertina.
     const geo = new THREE.PlaneGeometry(1, 1, 6, 1).translate(0, .5, 0).toNonIndexed();
     this.sheet.geometry = geo; this.base = Float32Array.from(geo.attributes.position.array as Float32Array);
+    // Folded, alternate pleats catch the light: a per-pleat tone, white (no change) when he is flat.
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+    const sm = this.sheet.material as THREE.MeshStandardMaterial; sm.vertexColors = true; sm.needsUpdate = true;
     // Turned exactly edge-on, a card is its white core: a hairline.
     this.edge.visible = false; this.group.add(this.edge);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(.36, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18, depthWrite: false }));
@@ -82,13 +85,16 @@ export class Hero {
   // stay a moment. Poses, not tweens (a stop-motion film): [from s, width, pleat depth, zigzag].
   crumple(side = -1) { this.crumpleT = 0; this.crumpleSide = side; }
   private crumpleT = -1; private crumpleSide = -1; private base!: Float32Array; private edge = box(.05, 1.46, .05, '#fffaf0');
-  private static POSES: [number, number, number, number][] = [[0, .46, .12, .03], [.36, .8, .09, .02], [.443, 1.1, .02, .01], [.527, .96, .05, 0], [.61, 1, .04, 0], [2.6, 1, .02, 0], [2.683, 1, 0, 0]];
+  private static POSES: [number, number, number, number][] = [[0, .46, .12, .12], [.6, .8, .09, .06], [.683, 1.1, .02, .02], [.767, .96, .05, 0], [.85, 1, .04, 0], [2.6, 1, .02, 0], [2.683, 1, 0, 0]];
   private fold(w: number, d: number, zig: number, side: number) {
     const pos = this.sheet.geometry.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array, B = this.base;
     for (let i = 0; i < a.length; i += 3) {
       const x = B[i], y = B[i + 1], col = Math.round((x + .5) * 6), par = col % 2 ? 1 : -1, edgeX = side * .5;
       a[i] = edgeX + (x - edgeX) * w; a[i + 2] = par * d; a[i + 1] = y + (y < .01 || y > .99 ? par * zig : 0);
     }
+    const col = this.sheet.geometry.attributes.color as THREE.BufferAttribute, c = col.array as Float32Array, lift = 1 + .18 * Math.min(1, d / .12);
+    for (let i = 0; i < c.length; i += 9) { const cx = (B[i] + B[i + 3] + B[i + 6]) / 3, v = Math.floor((cx + .5) * 6) % 2 ? lift : 1; for (let j = 0; j < 9; j++) c[i + j] = v; }
+    col.needsUpdate = true;
     pos.needsUpdate = true; this.sheet.geometry.computeVertexNormals();
   }
   update(dt: number, move: { x: number; z: number }, holdA: boolean, bounds: Rect, solids: Solid[]) {

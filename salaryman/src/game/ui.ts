@@ -25,7 +25,10 @@ export class Pins {
       if (it.until && now > it.until) { this.hide(k); continue; }
       if (it.follow) it.at.copy(it.follow());
       v.copy(it.at).project(this.camera);
-      it.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`;
+      // Kept on the screen: a caption near the edge slides in rather than being cut off (a phone held upright).
+      const half = ((it.el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) / 2, x = (v.x + 1) / 2 * w;
+      const cx = half && w > half * 2 + 16 ? Math.max(half + 8, Math.min(w - half - 8, x)) : x;
+      it.el.style.transform = `translate(${cx.toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`;
       it.el.style.visibility = v.z > 1 ? 'hidden' : 'visible';
     }
   }

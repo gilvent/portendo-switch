@@ -57,7 +57,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; f
 /* A phone held upright: the car is wider than the screen. A small note, never in the way. */
 .shell[data-mode="docked"]::after { content: 'Turn your phone sideways for the whole car ↻'; position: absolute; left: 50%; bottom: 14px; translate: -50% 0; padding: 4px 12px; border-radius: 999px;
   background: #0009; color: #fffd; font: 500 13px Fredoka, sans-serif; white-space: nowrap; pointer-events: none; z-index: 7; display: none; }
-@media (orientation: portrait) and (max-aspect-ratio: 3/4) { .shell[data-mode="docked"]::after { display: block; } }
+@media (orientation: portrait) and (max-aspect-ratio: 3/4) { .shell[data-mode="docked"].turn-note::after { display: block; } }
 .mute-docked { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #fff6e3; color: #23262b; font: 600 16px Fredoka, sans-serif;
   box-shadow: 0 3px 0 #0003; cursor: pointer; z-index: 8; display: none; }
 .mute-docked[data-muted="true"] { background: #9aa0a8; text-decoration: line-through; }
@@ -65,3 +65,22 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; f
 @media (pointer: coarse) { .mute-docked { width: 44px; height: 44px; } }
 /* On a touch screen the way out of the fiction is a thumb-sized target. */
 @media (pointer: coarse) { .hurry { padding: 13px 16px; bottom: 64px; white-space: nowrap; } }
+
+/* A phone held upright: the screen takes the width (96vw) and the joy-cons sit side by side beneath it, every button
+   at least 44 px. Left: stick, X, Y. Right: A (outer, higher), B, the right stick. */
+@media (orientation: portrait) and (max-aspect-ratio: 3/4) {
+  .console { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "bz bz" "l r"; height: auto; width: 96vw; max-width: 96vw; row-gap: 0; top: 44%; }
+  .bezel { grid-area: bz; width: 96vw; height: auto; border-radius: 10px 10px 0 0; }
+  .joy { width: auto; height: 40vw; }
+  .joy-l { grid-area: l; border-radius: 0 0 8px 38% / 0 0 8px 46%; }
+  .joy-r { grid-area: r; border-radius: 0 0 38% 8px / 0 0 46% 8px; }
+  .joy-l .stick { left: 30%; top: 40%; width: 36%; }
+  .pad-x { left: 66%; top: 30%; width: 24%; }
+  .pad-y { left: 80%; top: 66%; width: 24%; }
+  .pad-a { left: 66%; top: 32%; width: 32%; }
+  .pad-b { left: 26%; top: 44%; width: 24%; }
+  .stick-r { left: 56%; top: 78%; width: 26%; }
+  .pad-btn { font-size: 18px; } .pad-a { font-size: 24px; }
+  .vol { left: 8%; }
+  .shell[data-mode="handheld"] .dock { display: none; }
+}

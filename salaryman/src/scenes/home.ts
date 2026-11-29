@@ -35,7 +35,7 @@ export function home(): Place {
   train.add(box(36, 3.1, 2.6, '#cfd5dc', -10, -.9, -3.8));
   for (let i = -4; i <= 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, .05), new THREE.MeshStandardMaterial({ color: '#ffe9b0', emissive: '#ffcf6b', emissiveIntensity: .6 })); w.position.set(-10 + i * 3.6, 1.25, -2.48); train.add(w); }
   for (const x of [-6, -1.5]) { const l = new THREE.PointLight('#ffe2a8', 10, 7, 1.6); l.position.set(x, 1.6, -1.6); train.add(l); }
-  const sign = card(4.2, 1.35, (g, W, H) => { rrect(g, 0, 0, W, H, 18, '#fffaf0'); g.fillStyle = '#e8552d'; g.fillRect(0, H - 22, W, 12); g.fillStyle = '#35b58a'; g.fillRect(0, H - 10, W, 10); label(g, PERSON.name, W / 2, H * .36, H * .38, '#23262b', 'center', 700); label(g, 'Terminus · end of the line', W / 2, H * .72, H * .16, '#62676f'); });
+  const sign = card(4.2, 1.35, (g, W, H) => { rrect(g, 0, 0, W, H, 18, '#fffaf0'); g.fillStyle = '#23262b'; g.fillRect(0, H - 22, W, 12); g.fillStyle = '#35b58a'; g.fillRect(0, H - 10, W, 10); label(g, PERSON.name, W / 2, H * .36, H * .38, '#23262b', 'center', 700); label(g, 'Terminus · end of the line', W / 2, H * .72, H * .16, '#62676f'); });
   sign.position.set(-2.5, 2.75, -1.5); group.add(sign);
   const spot = (c: string, i: number, d: number, a: number, pos: [number, number, number], to: [number, number, number]) => {
     const s = new THREE.SpotLight(c, i, d, a, pos[0] === -2.5 ? .8 : .7, 1.4); s.position.set(...pos); s.target.position.set(...to); group.add(s, s.target); return s;

@@ -15,7 +15,7 @@ import type { Game } from '../game/game.ts';
 const BLUE = '#0092da', SUN = '#f6b73c', MINT = '#35b58a', CREAM = '#fffaf0', INK = '#23262b';
 const V = (x: number, y: number, z = -1) => new THREE.Vector3(x, y, z);
 export const BLIBLI = { width: 38, greeter: 1.6, lamp: 4.5, shelfA: 8, cans: 11, shelfB: 14.3, fitting: 17.5, box: 24, shelfC: 27.2, till: 30, courier: 32.4, bell: 33 };
-const shop = { sale: false, redraws: [] as (() => void)[] };
+const shop = { sale: false, redraws: [] as (() => void)[], clip: null as (() => void) | null };
 
 // Anything that goes in the bag: a group whose origin is its bottom, so it stacks.
 function item(m: THREE.Object3D, h: number, kind: string) { const g = new THREE.Group(); g.add(m); return Object.assign(g, { h, kind }); }
@@ -31,12 +31,14 @@ function makeBag(k: Kit) {
   const items: { m: Item; lift: number }[] = [];
   const lean = new Spring(0, 90, 6), pop = new Spring(.01, 300, 12), wob = new Settle();
   let lastSway = 0;
-  let side = -1, lastVx = 0, wasGround = true, shown = false;
+  let side = -1, lastVx = 0, wasGround = true, shown = false, gone = false;
   g.visible = false;
   const height = () => items.reduce((n, it) => n + it.m.h, 0);
   const bag = {
     g, get count() { return items.length; },
-    show() { if (shown) return; shown = true; g.visible = true; pop.x = .01; pop.kick(9); sfx.pop(); },
+    show() { if (shown) return; shown = true; gone = false; g.visible = true; pop.x = .01; pop.kick(9); sfx.pop(); },
+    // Paid and sent: the bag leaves his arm (it folds flat in two frames) and comes back with the next thing he picks up.
+    hide() { if (!shown) return; shown = false; gone = true; sfx.fold(); },
     // Where the next thing lands, in the world.
     top() { tower.updateWorldMatrix(true, false); return tower.localToWorld(new THREE.Vector3(0, height(), 0)); },
     // A thing hops from where it is into the bag, along an arc.
@@ -56,7 +58,8 @@ function makeBag(k: Kit) {
       const h = gm.hero, b = h.body;
       side += (-h.facing - side) * Math.min(1, dt * 10);
       g.position.set(side * .44, .2, .14);
-      g.scale.setScalar(Math.max(.01, pop.step(1, dt)) * (1 + wob.step(dt) * .06));
+      if (gone) { pop.x = Math.max(.01, pop.x - dt / .12); pop.v = 0; if (pop.x <= .02) g.visible = false; }
+      g.scale.setScalar(Math.max(.01, gone ? pop.x : pop.step(1, dt)) * (1 + wob.step(dt) * .06));
       lean.kick(-(b.vx - lastVx) * .7 - (h.swayShown.x - lastSway) * 4); lastVx = b.vx; lastSway = h.swayShown.x;
       const L = reducedMotion ? 0 : clamp(lean.step(0, dt), -.5, .5);
       let y = 0;
@@ -142,7 +145,7 @@ function lamp(k: Kit, bag: Bag) {
   let n = 0, told = false, glow = 0;
   const tag = priceTag(() => VARIANTS[n].price); tag.position.set(x + .62, .95, z + .3); tag.rotation.z = -.08; k.group.add(tag);
   const settle = new Settle();
-  k.mechs.push({ id: 'lamp', x: x - .85, at: V(x, 2.2), label: 'Turn the wheel', use: async (g: Game) => {
+  k.mechs.push({ id: 'lamp', reach: 1.7, x: x - .85, at: V(x, 2.2), label: 'Turn the wheel', use: async (g: Game) => {
     n = (n + 1) % 3; t.kick();
     const from = wheel.rotation.z;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
@@ -171,7 +174,7 @@ function shelf(k: Kit, x: number, colors: string[]) {
   let folded = false;
   k.parts.push({ update: (dt, g) => {
     for (const it of goods) {
-      if (!it.up && !folded && Math.abs(g.hero.body.x - it.ix) < 2.6) { it.up = true; it.settle.kick(1.2); tone({ f: 640 + goods.indexOf(it) * 90, d: .07, type: 'sine', v: .12 }); }
+      if (!it.up && !folded && Math.abs(g.hero.body.x - it.ix) < 7) { it.up = true; it.settle.kick(1.2); tone({ f: 640 + goods.indexOf(it) * 90, d: .07, type: 'sine', v: .12 }); }
       it.t = it.up && !folded ? Math.min(1, it.t + dt / .22) : Math.max(0, it.t - dt / .12);
       it.m.scale.y = Math.max(.05, stepped(it.t, 12, 220)) + it.settle.step(dt) * .12;
     }
@@ -201,7 +204,7 @@ function cans(k: Kit, bag: Bag) {
   let busy = false, pulls = 0, clerkUp = 0, told = false;
   const can = (j: number) => { const it = mini(colors[j % 4], 'can', .16, .2); return it; };
   const reset = (s: typeof tins[number], j: number) => { s.loose = false; s.x = home[j].x; s.y = home[j].y; s.vx = s.vy = 0; s.g.position.set(s.x, s.y, z); s.g.rotation.z = 0; s.inner.rotation.x = 0; s.g.visible = true; };
-  k.mechs.push({ id: 'cans', x: x - 1, at: V(x, 2.3), label: 'Pull the bottom can', on: () => !busy, use: async (g: Game) => {
+  k.mechs.push({ id: 'cans', reach: 1.7, push: 2.7, x: x - 1, at: V(x, 2.3), label: 'Pull the bottom can', on: () => !busy, use: async (g: Game) => {
     busy = true; t.kick(); pulls++;
     const p = tins[pull];
     sfx.paper();
@@ -263,8 +266,8 @@ function wearable(kind: 'glasses' | 'cap' | 'bow') {
 function priceTagOn(at: THREE.Vector3) {
   const piv = new THREE.Group(); piv.position.copy(at);
   piv.add(box(.008, .16, .008, '#c9ccd1', 0, -.16, .04));
-  const t = card(.09, .13, (g, W, H) => { rrect(g, 0, 0, W, H, 3, CREAM); g.fillStyle = '#9aa0a8'; g.beginPath(); g.arc(W / 2, H * .15, W * .1, 0, 7); g.fill(); }, { rim: .008, res: 300 });
-  t.position.set(-.045, -.3, .045); piv.add(t);
+  const t = card(.18, .26, (g, W, H) => { rrect(g, 0, 0, W, H, 3, CREAM); g.fillStyle = '#9aa0a8'; g.beginPath(); g.arc(W / 2, H * .15, W * .1, 0, 7); g.fill(); }, { rim: .008, res: 300 });
+  t.position.set(-.09, -.42, .045); piv.add(t);
   return piv;
 }
 function fitting(k: Kit) {
@@ -279,10 +282,12 @@ function fitting(k: Kit) {
   const roll = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, CW + .1, 12), mat('#6a3d7d')); roll.rotation.z = Math.PI / 2; roll.position.set(x, rail - .06, cz); k.group.add(roll);
   piv.scale.y = .03;
   const t = k.tab('down'); t.position.set(x + .62, rail - .3, cz + .08); k.group.add(t);
-  let n = -1, busy = false, told = false;
+  // After a change it re-arms only once he has stepped out of reach, or after 0.9 s: holding → and mashing A walks on.
+  let n = -1, busy = false, told = false, rest = 0, left = true;
+  k.parts.push({ update: (dt, g) => { rest = Math.max(0, rest - dt); if (Math.abs(g.hero.body.x - x) > 1.3) left = true; } });
   const worn = { now: null as THREE.Group | null };
-  k.mechs.push({ id: 'fitting', x, at: V(x, 2.85, .3), label: 'Pull the curtain', on: () => !busy, use: async (g: Game) => {
-    busy = true; t.kick(); const h = g.hero; h.frozen = true;
+  k.mechs.push({ id: 'fitting', x, at: V(x, 2.85, .3), label: 'Pull the curtain', on: () => !busy && (left || rest <= 0), use: async (g: Game) => {
+    busy = true; left = false; rest = .9 + 1.2; t.kick(); const h = g.hero; h.frozen = true;
     const x0 = h.body.x; await g.anims.play(160, kk => { h.body.x = x0 + (x - x0) * kk; });
     noise({ d: .14, f: 380, q: .7, v: .45 }); sfx.fold();
     await g.anims.play(200, kk => { piv.scale.y = Math.max(.03, stepped(kk, 12, 200)); });
@@ -397,10 +402,10 @@ function till(k: Kit, bag: Bag) {
   const crate = box(.5, .45, .5, BLUE, -.3, .4, 0); scooter.add(crate);
   const rider = person({ shirt: SUN, h: 1.05 }); rider.position.set(.05, .3, .05); scooter.add(rider);
   const parcel = new THREE.Group(); parcel.add(box(.32, .38, .18, BLUE), box(.06, .2, .01, CREAM, .07, .2, .095)); parcel.visible = false; k.group.add(parcel);
-  let busy = false, away = 0, told = false, wheelie = 0;
-  k.mechs.push({ id: 'till', x, at: V(x, 2.5), label: () => (bag.count ? `Pay (${bag.count})` : 'Pay'), on: () => !busy && away <= 0, use: async (g: Game) => {
+  let busy = false, away = 0, told = false, wheelie = 0, clipped = false;
+  k.mechs.push({ id: 'till', reach: 1.7, x, at: V(x, 2.5), label: () => (bag.count ? `Pay (${bag.count})` : 'Pay'), on: () => !busy && away <= 0, use: async (g: Game) => {
     busy = true;
-    const things = bag.take();
+    const things = bag.take(); bag.hide();
     const SCALE = [523, 587, 659, 784, 880, 988, 1046, 1175];
     let notch = 0;
     const chatter = () => { notch++; const want = Math.min(1, .12 + notch * .11); const a = rpiv.scale.y; void g.anims.play(80, kk => { rpiv.scale.y = a + (want - a) * stepped(kk, 12, 80); }); noise({ d: .05, f: 3000, q: 1.5, v: .12 }); };
@@ -429,20 +434,20 @@ function till(k: Kit, bag: Bag) {
     // Sealed, down the chute, into the courier's box.
     parcel.visible = true; parcel.position.set(x + 1.05, top + .2, z + .3); parcel.rotation.set(0, 0, 0);
     await g.anims.play(420, kk => { const e = kk * kk; parcel.position.set(x + 1.1 + e * (cx - .3 - x - 1.1), top + .2 - e * (top + .2 - .86), z + .3); parcel.rotation.z = -e * Math.PI * 2; });
-    parcel.visible = false; crate.scale.set(1.12, .88, 1.12); setTimeout(() => crate.scale.set(1, 1, 1), 120);
+    parcel.visible = false; g.save.parcels = [...new Set([...g.save.parcels, 'blibli' as const])]; crate.scale.set(1.12, .88, 1.12); setTimeout(() => crate.scale.set(1, 1, 1), 120);
     sfx.land(.5); g.fx.puff(cx - .3, .9, z + .3, 5); g.stage.shake(.08);
     await g.anims.play(100, kk => { drawer.position.z = z + .1 + (1 - kk) * .35; });
     // Beep beep; a wheelie; off to the trains.
     const horn = () => { tone({ f: 440, d: .07, type: 'triangle', v: .2 }); tone({ f: 494, d: .07, type: 'triangle', v: .2, at: .08 }); };
     horn(); await g.anims.wait(250); horn();
     for (let j = 0; j < 18; j++) noise({ d: .03, f: 420, q: 2, v: .2 * (1 - j / 18), at: .15 + j / 12 });
-    wheelie = 1; away = 9; busy = false;
+    wheelie = 1; away = 9; busy = false; clipped = false;
   } });
   k.parts.push({ update: (dt, g) => {
     if (away > 0) {
       away -= dt;
       const t = 9 - away;
-      if (t < 2.2) { scooter.position.x = cx + t * t * 3; if (Math.random() < dt * 30) g.fx.puff(scooter.position.x - .6, .1, z + .3, 1, .5); }
+      if (t < 2.2) { scooter.position.x = cx + t * t * 3; if (!clipped && scooter.position.x > BLIBLI.bell) { clipped = true; shop.clip?.(); } if (Math.random() < dt * 30) g.fx.puff(scooter.position.x - .6, .1, z + .3, 1, .5); }
       else if (away > 2) scooter.position.x = BLIBLI.width + 6;
       else { scooter.position.x = cx + away * 3; if (away <= 0) { scooter.position.x = cx; noise({ d: .1, f: 300, q: 1, v: .15 }); } }
       wheelie = Math.max(0, wheelie - dt * .9);
@@ -469,7 +474,11 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
   const cup = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 16, 1, true), new THREE.MeshStandardMaterial({ color: SUN, side: THREE.DoubleSide, metalness: .3, roughness: .5 }));
   cup.position.y = -.16; cup.castShadow = true;
   bell.add(cup, box(.03, .3, .03, '#8a919b', 0, 0, 0), box(.015, .4, .015, '#d9cdb6', 0, -.72, 0), box(.08, .14, .08, SUN, 0, -.58, 0)); k.group.add(bell);
-  const xs = [B.lamp, B.cans, B.fitting, B.box, B.till];
+  // The wave runs the whole floor, the two flags either side of the bell included, so it is seen from where he jumps.
+  const xs = [B.lamp, B.cans, B.fitting, B.box, B.shelfC, B.till, B.width - 2.6];
+  // A crimson SALE tag on the tassel says what the bell is for, and the courier clips it on his way out (a quiet ding).
+  const tag = card(.25, .16, (g, W, H) => { rrect(g, 0, 0, W, H, 4, '#a3203a'); label(g, 'SALE', W / 2, H / 2, H * .6, CREAM, 'center', 700); }, { rim: .01 }); tag.position.set(.1, -.78, .03); bell.add(tag);
+  shop.clip = () => { sw += 3.5; tone({ f: 1320, d: .35, type: 'sine', v: .07 }); };
   const flags = xs.map(fx => {
     const p = new THREE.Group(); p.position.set(fx, 3.45, -2.95); k.group.add(p);
     const f = card(1.3, .5, (g, W, H) => { rrect(g, 0, 0, W, H, 6, SUN); label(g, 'SALE', W / 2, H / 2, H * .55, INK, 'center', 700); }); f.position.y = -.5; f.castShadow = false; p.add(f);
@@ -486,7 +495,8 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
       tone({ f: 1320, d: .7, type: 'sine', v: .3 }); tone({ f: 1760, d: .6, type: 'sine', v: .2, at: .05 }); tone({ f: 1320, d: .5, type: 'sine', v: .2, at: .35 });
       if (!rung) { rung = true; k.tell(g, 'bell', 'Flash sale! Who rang that? Oh. Me.', V(B.bell - 1, 3.5, -.4), true); }
       // The wave of flags, right to left.
-      flags.forEach((p, j) => { const at = (B.bell - xs[j]) / 14; void g.anims.wait(at * 1000).then(() => { p.visible = true; return g.anims.play(180, kk => { p.rotation.x = -Math.PI / 2 * (1 - stepped(kk, 12, 180)); }); }).then(() => { tone({ f: [820, 730, 650, 580, 520][j], to: [820, 730, 650, 580, 520][j] * 1.6, d: .09, type: 'sine', v: .28 }); g.fx.burst(xs[j], 2.8, -2.6, [SUN, CREAM], 10, .7); if (j === 0) { shop.sale = true; shop.redraws.forEach(f => f()); } }); });
+      k.view = { x: 29, dist: 22, until: g.time + 2.6 };
+      flags.forEach((p, j) => { const at = Math.max(0, B.bell - xs[j]) / 14; void g.anims.wait(at * 1000).then(() => { p.visible = true; return g.anims.play(180, kk => { p.rotation.x = -Math.PI / 2 * (1 - stepped(kk, 12, 180)); }); }).then(() => { tone({ f: 500 + xs[j] * 9, to: (500 + xs[j] * 9) * 1.6, d: .09, type: 'sine', v: .28 }); g.fx.burst(xs[j], 2.8, -2.6, [SUN, CREAM], 10, .7); if (j === 0) { shop.sale = true; shop.redraws.forEach(f => f()); } }); });
     }
     sw += (-swing * 40 - sw * 3) * dt; swing += sw * dt; bell.rotation.z = reducedMotion ? 0 : swing * .4;
     if (rush >= 0) {

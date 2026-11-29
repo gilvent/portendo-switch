@@ -2,6 +2,8 @@
 .ticket-corner { pointer-events: auto; position: absolute; left: 0; top: 0; display: block; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0;
   transition: transform .3s, opacity .3s; transform-origin: 0 0; }
 .ticket-corner[hidden] { display: none; }
+/* A phone held upright, in the hands: the corner is smaller so the station sign shows. */
+@media (orientation: portrait) and (max-aspect-ratio: 3/4) { .shell[data-mode="handheld"] .ticket-layer[data-state="corner"] .ticket-corner { transform: scale(.7); } }
 .ticket-layer:not([data-state="corner"]) .ticket-corner { opacity: 0; transform: scale(.8); pointer-events: none; }
 .ticket-corner.kachunk { animation: kachunk .45s cubic-bezier(.3,1.8,.5,1); }
 @keyframes kachunk { 0% { transform: scale(1); } 25% { transform: scale(1.18) rotate(-3deg); } 100% { transform: none; } }

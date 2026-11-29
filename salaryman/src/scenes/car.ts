@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { input } from '../core/input.ts';
 import { box, card, label, rrect } from '../game/paper.ts';
 import { clamp, Spring } from '../core/math.ts';
 import { bed, buzz, noise } from '../core/audio.ts';
@@ -77,10 +78,15 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   clock.position.set(-6.75, 2.74, backZ + .12); clock.scale.multiplyScalar(.85); group.add(clock);
   // Souvenirs from each stop ride on the free end of a seat, and slide with the train like everything loose.
   const souvenirs = [
-    { id: 'blibli', x0: 1.75, x1: 3.05, m: (() => { const b = box(.32, .38, .18, '#0092da'); b.add(box(.06, .22, .01, '#fffaf0', .07, -.02, .095)); return b; })() },
+    // The bag he paid for at Blibli: the courier beat him to the train. Big enough to see from the door, with its handles,
+    // the shop's print and the receipt standing out of it.
+    { id: 'blibli', x0: 1.85, x1: 2.95, m: (() => {
+      const b = new THREE.Group(); b.add(box(.5, .6, .2, '#0092da', 0, .11, 0), box(.04, .2, .04, '#06639a', -.12, .5, 0), box(.04, .2, .04, '#06639a', .12, .5, 0), box(.14, .34, .01, '#fffaf0', .1, .48, -.04));
+      const print = card(.4, .14, (c, W, H) => label(c, 'blibli', W / 2, H / 2, H * .8, '#fffaf0', 'center', 700), { rim: 0 }); print.position.set(0, .2, .105); b.add(print);
+      return b as unknown as THREE.Mesh; })() },
     { id: 'moperty', x0: 4.65, x1: 5.85, m: box(.26, .12, .06, '#f6b73c') },
     { id: 'radjastone', x0: -4.15, x1: -2.85, m: box(.34, .06, .26, '#d8c390') }
-  ].map(sv => { sv.m.position.set((sv.x0 + sv.x1) / 2, .48, backZ + .4); sv.m.visible = false; group.add(sv.m); return { ...sv, x: (sv.x0 + sv.x1) / 2, v: 0 }; });
+  ].map(sv => { sv.m.position.set((sv.x0 + sv.x1) / 2, .48, backZ + .4); sv.m.visible = false; group.add(sv.m); return { ...sv, x: (sv.x0 + sv.x1) / 2, v: 0, hop: -1 }; });
   // Outside: the tunnel's lamps rush past; at a stop, the station wall stands in the windows with its name.
   const outside = new THREE.Group(); outside.position.z = -2.9; group.add(outside);
   const tunnel = box(60, 3.6, .1, '#101318', 0, -.1, -.6); tunnel.castShadow = false; outside.add(tunnel);
@@ -114,7 +120,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   for (let x = -6.6; x <= 6.61; x += 1.1) {
     if (Math.abs(x) < .9) continue;
     const m = new THREE.Group(); m.position.set(x, R.railY, .1);
-    const band = box(.05, R.strapL - .12, .03, '#e9edf1', 0, -(R.strapL - .12), 0); const ring = new THREE.Mesh(new THREE.TorusGeometry(.09, .022, 6, 14), new THREE.MeshStandardMaterial({ color: '#f6b73c' }));
+    const band = box(.05, R.strapL - .12, .03, '#e9edf1', 0, -(R.strapL - .12), 0); const ring = new THREE.Mesh(new THREE.TorusGeometry(.09, .022, 6, 14), new THREE.MeshStandardMaterial({ color: '#f4efe4' }));
     ring.position.y = -R.strapL + .04; ring.castShadow = true; m.add(band, ring); group.add(m); straps.push({ x, th: 0, w: 0, mesh: m, ring });
   }
   group.add(box(13.8, .05, .05, '#b7bec7', 0, R.railY, .1));
@@ -149,12 +155,13 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       adLine = rideNo > 1 && ls && POSTER[ls.id] ? `${ls.name} · ${POSTER[ls.id].line}` : ''; adCard.redraw();
       visited = g.save.visited.filter(v => v !== 'home'); posters.forEach(p => p.redraw());
       clockText = TIMES[Math.min(TIMES.length - 1, rideNo - 1)]; clock.redraw();
-      souvenirs.forEach(sv => (sv.m.visible = visited.includes(sv.id as never)));
+      // Blibli's bag rides only if he paid (the courier brought it); the first time, it hops on the seat as the doors shut.
+      souvenirs.forEach(sv => { const was = sv.m.visible; sv.m.visible = sv.id === 'blibli' ? g.save.parcels.includes('blibli') : visited.includes(sv.id as never); if (sv.m.visible && !was && sv.id === 'blibli') sv.hop = 0; });
       // Boarding (from the platform or a station): the doors shut behind him and the train pulls away at once.
       sim.at = from === 'platform' ? 0 : g.save.next; setSign('Next stop', sim.at);
       // Outside stands the stop he is leaving (none, from the morning platform); the next one is dressed on the way.
       crestHidden = from === 'platform'; setStation(from === 'platform' ? sim.at : (sim.at + LINE.length - 1) % LINE.length);
-      sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; held = false; clapped = false; crumpled = false;
+      sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; else if (g.save.holds === 0) sim.t = -.6; held = false; clapped = false; crumpled = false;
       station.position.x = 0; lamps.forEach(l => (l.visible = false));
     },
     camera(g: Game) { const room = Math.max(1.5, W / 2 + .5 - g.stage.halfWidth(22.5)); g.stage.want = { x: clamp(g.hero.body.x * (room > 1.5 ? 1 : reducedMotion ? 0 : .3), -room, room), y: 1.75, z: 0, dist: 22.5, pitch: .13, yaw: 0 }; },
@@ -204,7 +211,8 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       for (const cr of crests) {
         let k = 0;
         if (crestHidden) k = 0;
-        else if (phz === 'brake') k = reducedMotion ? 0 : 1 - (tau - cr.lead) / .5;
+        // Reduced motion: no unfolding, but it is there 0.3 s before the stop, so it still announces the place.
+        else if (phz === 'brake') k = reducedMotion ? (tau < .3 ? 1 : 0) : 1 - (tau - cr.lead) / .5;
         else if (phz === 'stand' || phz === 'closing' || phz === 'chime') k = 1;
         else if (phz === 'accel') k = reducedMotion ? 0 : 1 - (sim.t - cr.lead) / .42;
         k = clamp(k, 0, 1);
@@ -248,6 +256,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         sv.v += -sim.a * .9 * dt; sv.v *= Math.exp(-dt * (Math.abs(sim.a) > .5 ? .6 : 3)); sv.x += sv.v * dt;
         if (sv.x < sv.x0 || sv.x > sv.x1) { sv.x = Math.max(sv.x0, Math.min(sv.x1, sv.x)); if (Math.abs(sv.v) > .4) { noise({ d: .04, f: 700 + souvenirs.indexOf(sv) * 200, q: 2, v: Math.min(.3, Math.abs(sv.v) * .2) }); } sv.v *= -.35; }
         sv.m.position.x = sv.x; sv.m.rotation.z = reducedMotion ? 0 : -sv.v * .15;
+        if (sv.hop >= 0) { sv.hop += dt; const k = (sv.hop - .3) / .35; sv.m.position.y = .48 + (k > 0 && k < 1 && !reducedMotion ? Math.sin(k * Math.PI) * .25 : 0); if (k >= 1) { sv.hop = -1; sfx.land(.3); } }
       }
       // His head knocks a strap when he jumps under it.
       if (!hold && g.time > quietStraps && g.hero.body.vy > 2 && g.hero.body.y > .5) for (const s of straps) if (Math.abs(s.x - g.hero.body.x) < .4 && Math.abs(s.w) < 2) { s.w += 4 * (Math.random() < .5 ? 1 : -1); sfx.bonk(.2); }
@@ -256,11 +265,11 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       const win = holdWindow();
       if (win && !wasWin) { for (const s of straps) s.w += (Math.random() - .5) * 1.2; }
       wasWin = win;
-      for (const s of straps) (s.ring.material as THREE.MeshStandardMaterial).color.set(win ? '#e8552d' : '#f6b73c');
+      for (const s of straps) (s.ring.material as THREE.MeshStandardMaterial).color.set(win ? '#e8552d' : '#f4efe4');
       // Until he has held on once, from the second ride, the nearest strap says so.
-      if (win && !hold && rideNo >= 2 && g.save.holds === 0 && !g.near) {
+      if (win && !hold && rideNo >= 2 && (g.save.holds === 0 || (!heldBrake && (sim.phase === 'warn' || sim.phase === 'brake'))) && !g.near) {
         const st = straps.reduce((a, b) => (Math.abs(b.x - g.hero.body.x) < Math.abs(a.x - g.hero.body.x) ? b : a));
-        g.pins.show('holdhint', `<div class="prompt"><b>A</b>Hold on</div>`, new THREE.Vector3(st.x, R.railY + .45, .1), 'pin');
+        g.pins.show('holdhint', `<div class="prompt">${input.source === 'touch' ? '<b class="tap"></b>Tap: hold on' : '<b>A</b>Hold on'}</div>`, new THREE.Vector3(st.x, R.railY - R.strapL + .2, .1), 'pin');
       } else g.pins.hide('holdhint');
       for (const s of standees) {
         const want = holdWindow() ? 1 : 0;
@@ -269,7 +278,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         s.c.position.x = s.x + Math.sin(st.th) * R.strapL * s.hold; s.c.position.y = s.hold * .35 + s.cheer; s.cheer = Math.max(0, s.cheer - dt * 1.2); s.arm.visible = s.hold > .5;
       }
       // Thrown into the end wall: he crumples flat and pops back.
-      if (!hold && Math.abs(g.hero.body.vx) > 2.4 && (g.hero.body.x < self.lane.x0 + .35 || g.hero.body.x > self.lane.x1 - .35)) { const side = Math.sign(g.hero.body.x); g.hero.crumple(side); g.hero.body.x = side * (W / 2 - .56); g.hero.body.vx = 0; sfx.crumple(); g.freeze = .083; g.stage.shake(.55); g.fx.burst(g.hero.body.x, 1, .1, ['#fffaf0', '#d9dde2'], 12, .5); setTimeout(() => sfx.pop(), 360);
+      if (!hold && Math.abs(g.hero.body.vx) > 2.4 && (g.hero.body.x < self.lane.x0 + .35 || g.hero.body.x > self.lane.x1 - .35)) { const side = Math.sign(g.hero.body.x); g.hero.crumple(side); g.hero.body.x = side * (W / 2 - .56); g.hero.body.vx = 0; sfx.crumple(); g.freeze = .083; g.stage.shake(.55); g.fx.burst(g.hero.body.x, 1, .1, ['#fffaf0', '#d9dde2'], 12, .5); setTimeout(() => sfx.pop(), 600);
         const near = folk.reduce((a, b) => (Math.abs(b.x - g.hero.body.x) < Math.abs(a.x - g.hero.body.x) ? b : a)); g.pins.show('oops', '<span>!</span>', new THREE.Vector3(near.x, 1.75, backZ + .55), 'tag', 600); folk.forEach(f => f.jolt.kick(Math.sign(g.hero.body.x - f.x) * 3)); g.emit('crumple');
         if (!crumpled && g.save.holds === 0) { crumpled = true; g.say('Note to self: grab a strap.'); } }
       // The first ride's ad panel says hello by itself.
@@ -277,10 +286,10 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       if (sim.phase !== 'stand') leaving = false;
     }
   };
-  let leaving = false, wasWin = false, crumpled = false, hurry = false, tickN = -1, missedOnce = false, quietStraps = 0, creakSign = 0, pinch: number | null = null;
+  let heldBrake = false, leaving = false, wasWin = false, crumpled = false, hurry = false, tickN = -1, missedOnce = false, quietStraps = 0, creakSign = 0, pinch: number | null = null;
   function endHold(g: Game) {
     if (hold && held) {
-      g.save.holds++;
+      g.save.holds++; if (sim.phase === 'stand') heldBrake = true;
       g.hero.hang = null; g.hero.kick(0, 4.5); hold = null; sfx.jump(); buzz(8); quietStraps = g.time + .6;
       if (g.punch('line', 'hold', true, 120)) { g.say('Held on. Like a local.'); }
       if (!clapped) { clapped = true; standees.forEach(s => (s.cheer = .4)); setTimeout(() => sfx.clap(), 500); }

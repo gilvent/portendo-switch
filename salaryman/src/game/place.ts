@@ -5,6 +5,8 @@ import type { Game } from './game.ts';
 // A mechanism (or a door): something A works when he stands within `reach` of `x`.
 export type Mech = {
   id: string; x: number; reach?: number;
+  // How long the camera leans in (×1.12) when it is worked, in seconds (0.6 unless the toy plays longer).
+  push?: number;
   // Where the prompt floats, in scene coordinates.
   at: THREE.Vector3;
   label: string | (() => string);
