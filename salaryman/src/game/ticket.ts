@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { PERSON, ROWS } from './content.ts';
 import type { Game } from './game.ts';
 import type { Shell } from '../shell/console.ts';
@@ -24,7 +25,7 @@ export class Ticket {
     this.big.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) return; this.state === 'front' ? this.open('back') : this.close(); });
     this.drawBack();
     g.listeners.add((e, d) => {
-      if (e === 'ticket-print') this.print();
+      if (e === 'ticket-print') this.print(d as THREE.Vector3 | undefined);
       if (e === 'punch') this.punched(d as { row: string; star: boolean });
       if (e === 'place') this.drawCorner();
       if (e === 'tap-out') setTimeout(() => this.bite(), 450);
@@ -55,8 +56,18 @@ export class Ticket {
     const src = (window as unknown as { __input?: { source: string } }).__input?.source;
     this.big.querySelector('.tk-hint')!.textContent = src === 'touch' ? 'Tap to flip · tap again to put away' : 'X flips it · Y his contact · B puts it away';
   }
-  print() {
+  // The ticket feeds out of the gate's reader: on its side, coral stub first, a quarter at a time with the printer's
+  // chatter (four 83 ms steps), then it lifts and turns flat to be read. The tab he pressed comes out as its stub.
+  print(from?: THREE.Vector3) {
     sfx.paper(); this.drawFront(); this.hint();
+    const card = this.big.querySelector<HTMLElement>('.tk-card')!;
+    if (from) {
+      const r = this.g.shell.screen.getBoundingClientRect(), p = from.clone().project(this.g.stage.camera);
+      const L = card.offsetWidth * .14;
+      card.style.setProperty('--sx', `${((p.x + 1) / 2 - .5) * r.width}px`);
+      card.style.setProperty('--sy', `${((1 - p.y) / 2 - .5) * r.height}px`);
+      card.style.setProperty('--L', `${L}px`);
+    }
     this.state = 'front'; this.el.dataset.state = 'print';
     setTimeout(() => { if (this.el.dataset.state === 'print') { this.el.dataset.state = 'corner'; this.state = 'corner'; this.drawCorner(); } }, 1400);
   }

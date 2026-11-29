@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { input } from '../core/input.ts';
+import { person, type Look } from '../game/people.ts';
 import { box, card, label, rrect } from '../game/paper.ts';
 import { clamp, Spring } from '../core/math.ts';
 import { bed, buzz, noise } from '../core/audio.ts';
@@ -125,16 +126,24 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   }
   group.add(box(13.8, .05, .05, '#b7bec7', 0, R.railY, .1));
   // Passengers: seated ones jolt; two standees grab their straps just before the pull, so a watcher learns from them.
+  const SEATED: Look[] = [
+    { shirt: '#7b4b8f', temper: 'cheerful', hairdo: 1 }, { shirt: '#3f7a5b', skin: '#c68e63', temper: 'sleepy', build: 'big' },
+    { shirt: '#2a8c8c', skin: '#f3d2b3', temper: 'grumpy', hairdo: 3 }, { shirt: '#35577f', skin: '#8d5b3c', temper: 'cool', hairdo: 2 },
+    { shirt: '#8f6b3f', skin: '#e9bf98', temper: 'keen', build: 'short' }
+  ];
   const folk = [-6.6, -5.2, -2.3, 3.6, 6.4].map((x, i) => {
-    const c = card(.85, 1.2, (g, Wd, Ht) => { const s = Wd / 85; g.fillStyle = ['#7b4b8f', '#3f7a5b', '#a0522d', '#35577f', '#8f6b3f'][i]; g.beginPath(); g.roundRect(18 * s, Ht - 72 * s, 50 * s, 60 * s, 10 * s); g.fill(); g.fillStyle = ['#f0c8a0', '#c68e63', '#f3d2b3', '#8d5b3c', '#e9bf98'][i]; g.beginPath(); g.ellipse(43 * s, Ht - 94 * s, 24 * s, 24 * s, 0, 0, 7); g.fill(); g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(43 * s, Ht - 104 * s, 25 * s, 14 * s, 0, Math.PI, 0); g.fill(); g.fillRect(34 * s, Ht - 96 * s, 4 * s, 5 * s); g.fillRect(48 * s, Ht - 96 * s, 4 * s, 5 * s); });
+    const c = person({ ...SEATED[i], seated: true });
     c.position.set(x, .25, backZ + .55); group.add(c); return { c, x, jolt: new Spring(0, 120, 7), delay: Math.abs(x) * .03 };
   });
-  const standees = [-3.85, 4.95].map((x, i) => {
-    const c = card(.95, 1.45, (g, Wd, Ht) => { const s = Wd / 95; g.fillStyle = i ? '#4a5a6a' : '#6a4a5a'; g.beginPath(); g.roundRect(22 * s, Ht - 80 * s, 50 * s, 64 * s, 10 * s); g.fill(); g.fillRect(64 * s, Ht - 126 * s, 9 * s, 50 * s); g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(47 * s, Ht - 104 * s, 24 * s, 24 * s, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.ellipse(47 * s, Ht - 114 * s, 25 * s, 13 * s, 0, Math.PI, 0); g.fill(); g.fillRect(40 * s, Ht - 106 * s, 4 * s, 5 * s); g.fillRect(54 * s, Ht - 106 * s, 4 * s, 5 * s); });
-    c.position.set(x, 0, -.3); group.add(c);
-    const arm = box(.09, .62, .06, i ? '#4a5a6a' : '#6a4a5a', .2, .78, .01); arm.visible = false; c.add(arm);
-    return { c, x, hold: 0, cheer: 0, arm };
+  // The standees teach the strap: a keen short one who hops up and dangles from his ring, a cool big one who reaches.
+  const standees = ([[-3.85, { shirt: '#5a6aa8', build: 'short', temper: 'keen', hairdo: 2 }], [4.95, { shirt: '#4a5a6a', build: 'big', temper: 'cool' }]] as [number, Look][]).map(([x, look]) => {
+    const c = person(look); c.position.set(x, 0, -.3); group.add(c);
+    // How far he must rise for his raised hand to meet the ring.
+    const b = look.build === 'short' ? { sh: .54, arm: .5 } : { sh: .81, arm: .5 };
+    const lift = Math.max(0, R.railY - R.strapL - b.sh - b.arm);
+    return { c, x, hold: 0, cheer: 0, lift };
   });
+  const everyone = () => [...folk.map(f => f.c), ...standees.map(s => s.c)];
   // The sim.
   const sim = { phase: 'stand' as Phase, t: 0, v: 0, a: 0, at: 0, dist: 0, stopAt: 0, express: false };
   const rumble = bed(420, .7, 'train:rumble');
@@ -275,11 +284,12 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         const want = holdWindow() ? 1 : 0;
         s.hold += (want - s.hold) * Math.min(1, dt * 10);
         const st = straps.reduce((a, b) => (Math.abs(b.x - s.x) < Math.abs(a.x - s.x) ? b : a));
-        s.c.position.x = s.x + Math.sin(st.th) * R.strapL * s.hold; s.c.position.y = s.hold * .35 + s.cheer; s.cheer = Math.max(0, s.cheer - dt * 1.2); s.arm.visible = s.hold > .5;
+        s.c.position.x = s.x + Math.sin(st.th) * R.strapL * s.hold; s.c.position.y = s.hold * s.lift + s.cheer; s.cheer = Math.max(0, s.cheer - dt * 1.2);
+        const up = s.hold > .5; if (up !== s.c.userData.up) { s.c.userData.up = up; s.c.armUp(up); s.c.setFace(up ? 'set' : (s.c.temper === 'keen' ? 'set' : 'flat')); }
       }
       // Thrown into the end wall: he crumples flat and pops back.
       if (!hold && Math.abs(g.hero.body.vx) > 2.4 && (g.hero.body.x < self.lane.x0 + .35 || g.hero.body.x > self.lane.x1 - .35)) { const side = Math.sign(g.hero.body.x); g.hero.crumple(side); g.hero.body.x = side * (W / 2 - .56); g.hero.body.vx = 0; sfx.crumple(); g.freeze = .083; g.stage.shake(.55); g.fx.burst(g.hero.body.x, 1, .1, ['#fffaf0', '#d9dde2'], 12, .5); setTimeout(() => sfx.pop(), 600);
-        const near = folk.reduce((a, b) => (Math.abs(b.x - g.hero.body.x) < Math.abs(a.x - g.hero.body.x) ? b : a)); g.pins.show('oops', '<span>!</span>', new THREE.Vector3(near.x, 1.75, backZ + .55), 'tag', 600); folk.forEach(f => f.jolt.kick(Math.sign(g.hero.body.x - f.x) * 3)); g.emit('crumple');
+        const near = folk.reduce((a, b) => (Math.abs(b.x - g.hero.body.x) < Math.abs(a.x - g.hero.body.x) ? b : a)); g.pins.show('oops', '<span>!</span>', new THREE.Vector3(near.x, 1.75, backZ + .55), 'tag', 600); folk.forEach(f => f.jolt.kick(Math.sign(g.hero.body.x - f.x) * 3)); everyone().forEach(c => c.moment('oops', 1.6, g.hero.body.x)); g.emit('crumple');
         if (!crumpled && g.save.holds === 0) { crumpled = true; g.say('Note to self: grab a strap.'); } }
       // The first ride's ad panel says hello by itself.
       if (rideNo === 1 && !adLine) { const n = Math.min(HELLO.length - 1, Math.floor((sim.phase === 'closing' || sim.phase === 'chime' ? 0 : (sim.phase === 'accel' ? .5 : sim.phase === 'cruise' ? 1 + sim.t / 2 : 3)))); if (n !== ad) { ad = n; adCard.redraw(); sfx.paper(); } }
@@ -292,7 +302,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       g.save.holds++; if (sim.phase === 'stand') heldBrake = true;
       g.hero.hang = null; g.hero.kick(0, 4.5); hold = null; sfx.jump(); buzz(8); quietStraps = g.time + .6;
       if (g.punch('line', 'hold', true, 120)) { g.say('Held on. Like a local.'); }
-      if (!clapped) { clapped = true; standees.forEach(s => (s.cheer = .4)); setTimeout(() => sfx.clap(), 500); }
+      if (!clapped) { clapped = true; standees.forEach(s => (s.cheer = .4)); everyone().forEach(c => c.moment('cheer', 1.5)); setTimeout(() => sfx.clap(), 500); }
     }
     held = false;
   }

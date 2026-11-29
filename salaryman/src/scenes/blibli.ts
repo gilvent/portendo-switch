@@ -389,7 +389,7 @@ function till(k: Kit, bag: Bag) {
   k.group.add(box(.05, .55, .05, '#5c6168', x + .15, top, z), box(.05, .55, .05, '#5c6168', x + .55, top, z), box(.45, .05, .1, '#5c6168', x + .35, top + .55, z));
   const beam = box(.36, .015, .3, '#ff5b5b', x + .35, top + .01, z); (beam.material as THREE.MeshStandardMaterial).emissive.set('#ff2020'); beam.visible = false; k.group.add(beam);
   k.group.add(box(.6, .35, .5, '#c3c9d0', x, 0, z - .75));
-  const clerk = person({ shirt: BLUE, face: 'smile' }); clerk.position.set(x - .1, .35, z - .75); k.group.add(clerk);
+  const clerk = person({ shirt: BLUE, build: 'big', temper: 'cool' }); clerk.position.set(x - .1, .35, z - .75); k.group.add(clerk);
   const receipt = card(.2, 1, (g, W, H) => { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = '#c9ccd1'; for (let j = 0; j < 14; j++) g.fillRect(W * .15, H * (.04 + j * .07), W * (j % 3 ? .7 : .45), H * .018); }, { rim: .01, res: 120 });
   const rpiv = new THREE.Group(); rpiv.position.set(x - .45, top + .41, z); rpiv.add(receipt); rpiv.scale.y = .001; k.group.add(rpiv);
   // The chute, from the hatch at the counter's end down into the courier's box.
@@ -457,7 +457,7 @@ function till(k: Kit, bag: Bag) {
 }
 function strollers(k: Kit) {
   const walkers = [{ a: 6, b: 16, v: .8, j: 0 }, { a: 19.5, b: 28.5, v: -.9, j: 3 }].map(w => {
-    const c = person(CROWD[w.j]); const bg = box(.3, .32, .14, BLUE, .25, .25, .06); c.add(bg);
+    const c = person(CROWD[w.j]); const bg = box(.3, .32, .14, BLUE, .3, .38, .06); c.add(bg);
     c.position.set((w.a + w.b) / 2, 0, -2.45); k.group.add(c); return { ...w, c };
   });
   k.parts.push({ update: (dt, g) => {
@@ -484,7 +484,7 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
     const f = card(1.3, .5, (g, W, H) => { rrect(g, 0, 0, W, H, 6, SUN); label(g, 'SALE', W / 2, H / 2, H * .55, INK, 'center', 700); }); f.position.y = -.5; f.castShadow = false; p.add(f);
     p.rotation.x = -Math.PI / 2; p.visible = false; return p;
   });
-  const crowd = Array.from({ length: 22 }, (_, j) => { const c = person(CROWD[j % CROWD.length]); const bg = box(.3, .32, .14, BLUE, .1, 1.3, .06); bg.visible = false; c.add(bg); c.visible = false; c.position.set(-3, 0, -.5 - (j % 3) * .5); k.group.add(c); return { c, bg, d: j * .07 }; });
+  const crowd = Array.from({ length: 22 }, (_, j) => { const c = person(CROWD[j % CROWD.length]); const bg = box(.3, .32, .14, BLUE, .3, .38, .06); bg.visible = false; c.add(bg); c.visible = false; c.position.set(-3, 0, -.5 - (j % 3) * .5); k.group.add(c); return { c, bg, d: j * .07 }; });
   let rush = -1, swing = 0, sw = 0, rung = false;
   const herd = bed(360, .8, 'shop:herd');
   k.parts.push({ exit: () => herd.set(0), update: (dt, g) => {

@@ -6,6 +6,7 @@ import { sfx } from '../game/sfx.ts';
 import { bed, buzz, noise } from '../core/audio.ts';
 import { reducedMotion } from '../core/stage.ts';
 import { tab } from '../game/mech.ts';
+import { person } from '../game/people.ts';
 import { slipThrough } from '../game/squeeze.ts';
 import { LINE, PERSON } from '../game/content.ts';
 import type { Mech, Place } from '../game/place.ts';
@@ -67,14 +68,14 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const gateSolid: Solid = { x0: P.gateX - .2, x1: P.gateX + .2, z0: -2, z1: 2, h: 3, id: 'gate' };
   // A commuter dozing on the bench: free juice, not recorded.
   const bench = box(1.8, .45, .5, '#2f6f9f', 1.1, 0, -1.3); group.add(bench);
-  const sleeper = card(.95, 1.25, (g, W, H) => {
-    const s = W / 95;
-    g.fillStyle = '#3a4150'; g.beginPath(); g.roundRect(22 * s, H - 70 * s, 52 * s, 50 * s, 10 * s); g.fill();
-    g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(48 * s, H - 92 * s, 27 * s, 26 * s, 0, 0, 7); g.fill();
-    g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(48 * s, H - 104 * s, 28 * s, 16 * s, 0, Math.PI, 0); g.fill();
-    g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.5 * s; g.beginPath(); g.arc(38 * s, H - 90 * s, 5 * s, .3, Math.PI - .3); g.arc(58 * s, H - 90 * s, 5 * s, .3, Math.PI - .3); g.stroke();
-    g.fillStyle = '#f4f1e8'; g.fillRect(14 * s, H - 62 * s, 66 * s, 36 * s); g.fillStyle = '#9aa0a8'; for (let i = 0; i < 4; i++) g.fillRect(20 * s, H - (56 - i * 8) * s, 54 * s, 3 * s);
-  });
+  // One of the family (sleepy), with a newspaper open across his lap: two printed pages folded like a book.
+  const sleeper = person({ shirt: '#3a4150', temper: 'sleepy', seated: true, hairdo: 1 });
+  const paper = new THREE.Group(); paper.position.set(0, .34, .14);
+  for (const sd of [-1, 1]) {
+    const pg = card(.3, .26, (g, W, H) => { g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, W, H); g.fillStyle = '#23262b'; g.fillRect(W * .1, H * .1, W * .8, H * .12); g.fillStyle = '#9aa0a8'; for (let i = 0; i < 4; i++) g.fillRect(W * .1, H * (.35 + i * .14), W * (i % 2 ? .6 : .8), H * .05); }, { rim: .008 });
+    const hinge = new THREE.Group(); hinge.rotation.y = sd * .5; pg.position.x = sd * .15; hinge.add(pg); paper.add(hinge);
+  }
+  sleeper.add(paper);
   sleeper.position.set(1.1, .3, -1.25); group.add(sleeper);
   let sleeperAwake = 0; const sleeperHop = new Spring(0, 200, 8);
   // The train: a long greybox car that slides in, its door lined up with the door mark.
@@ -150,7 +151,7 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
       board.rotation.z = sign.rotation.z * .6;
       if (Math.abs(gust) > .3 && sleeperAwake <= 0 && train.state === 'leaving') { sleeperAwake = 1.2; g.fx.burst(1.1, 1, -1.2, ['#f4f1e8', '#d9dcdf'], 10, .8); sfx.paper(); }
       // The sleeper: jump beside him and he startles.
-      if (!g.hero.body.ground && Math.abs(g.hero.body.x - 1.1) < 1 && sleeperAwake <= 0 && g.hero.body.vy < 0) { sleeperAwake = 1.6; sleeperHop.kick(5); sfx.bonk(.2); g.caption('Huh? …zzz', new THREE.Vector3(1.1, 2.1, -1.2), 1400); }
+      if (!g.hero.body.ground && Math.abs(g.hero.body.x - 1.1) < 1 && sleeperAwake <= 0 && g.hero.body.vy < 0) { sleeperAwake = 1.6; sleeperHop.kick(5); sfx.bonk(.2); sleeper.setFace('o'); setTimeout(() => sleeper.idle(), 1400); g.caption('Huh? …zzz', new THREE.Vector3(1.1, 2.1, -1.2), 1400); }
       sleeperAwake -= dt; sleeper.position.y = .3 + Math.max(0, sleeperHop.step(0, dt)) * .2;
       // Bumping into the shut gate: it says no.
       if (!called && Math.abs(g.hero.body.x - (P.gateX - .48)) < .05 && input.move.x > .2) {
@@ -165,7 +166,7 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
     // The reader beeps, the printer chatters, the ticket comes out, and the first ka-chunk lands on it.
     sfx.beep(); gateSpring.kick(6);
     [60, 130, 200, 270].forEach(ms => setTimeout(() => noise({ d: .05, f: 3000, q: 1.5, v: .12 }), ms));
-    g.save.ticket = true; g.emit('ticket-print');
+    g.save.ticket = true; g.emit('ticket-print', new THREE.Vector3(P.gateX, 1.15, -.75));
     g.punch('line', 'ticket', false, 750);
     setTimeout(() => g.caption('Tap in. Coffee can wait.', new THREE.Vector3(P.gateX, 2.2, 0)), 1300);
     say('Train arriving', '');

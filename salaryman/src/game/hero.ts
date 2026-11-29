@@ -46,18 +46,35 @@ export class Hero {
       // jacket over a light tee
       g.fillStyle = '#26292f'; g.beginPath(); g.roundRect(24 * s, H - 78 * s, 57 * s, 52 * s, 12 * s); g.fill();
       g.fillStyle = '#eef0f2'; g.beginPath(); g.moveTo(44 * s, H - 78 * s); g.lineTo(61 * s, H - 78 * s); g.lineTo(58 * s, H - 30 * s); g.lineTo(47 * s, H - 30 * s); g.fill();
+      // Detail in tones of the jacket's own black, cut and glued on (no outlines): lapels, the near sleeve down to its
+      // pocket, a darker hem; the tee's hem a step greyer.
+      const poly = (c: string, pts: number[][]) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * s, H - y * s) : g.moveTo(x * s, H - y * s))); g.closePath(); g.fill(); };
+      g.save(); g.beginPath(); g.roundRect(24 * s, H - 78 * s, 57 * s, 52 * s, 12 * s); g.clip();
+      poly('#3a3e46', [[40, 78], [45, 78], [49, 55], [45, 55]]); poly('#3a3e46', [[65, 78], [60, 78], [56, 55], [60, 55]]);
+      poly('#3a3e46', [[72, 72], [80, 70], [81, 42], [72, 42]]); poly('#1b1d22', [[72, 44], [80, 44], [80, 41.5], [72, 41.5]]);
+      poly('#1b1d22', [[20, 33], [85, 33], [85, 20], [20, 20]]);
+      g.restore();
+      poly('#d5d9de', [[47.4, 34], [57.6, 34], [58, 30], [47, 30]]);
       // head
       g.fillStyle = '#f4c9a3'; g.beginPath(); g.ellipse(53 * s, H - 104 * s, 31 * s, 30 * s, 0, 0, 7); g.fill();
+      // a two-step fade climbing the back of the head, and the near ear
+      g.save(); g.beginPath(); g.ellipse(53 * s, H - 104 * s, 31 * s, 30 * s, 0, 0, 7); g.clip();
+      poly('#565c66', [[20, 96], [30, 96], [31, 104], [20, 104]]); poly('#3a3f48', [[20, 104], [33, 104], [34, 112], [20, 112]]);
+      g.restore();
+      g.fillStyle = '#e0ab84'; g.beginPath(); g.ellipse(36 * s, H - 100 * s, 4.6 * s, 6.4 * s, 0, 0, 7); g.fill();
       // spiky crop
       g.fillStyle = '#16181c'; g.beginPath(); g.moveTo(20 * s, H - 104 * s);
       const tufts = [[24, 128], [32, 140], [42, 134], [50, 146], [58, 136], [68, 145], [76, 132], [86, 124]];
       for (const [x, y] of tufts) g.lineTo(x * s, H - y * s);
       g.lineTo(86 * s, H - 104 * s); g.quadraticCurveTo(60 * s, H - 118 * s, 20 * s, H - 104 * s); g.fill();
+      // three paler slivers follow the grain of the tufts
+      poly('#2b2f37', [[38, 114], [41, 114], [44, 130], [42, 131]]); poly('#2b2f37', [[55, 116], [58, 116], [58, 138], [56, 139]]); poly('#2b2f37', [[70, 114], [73, 114], [75, 133], [73, 134]]);
       // set brows, eyes ahead, a sure smile (turned toward his walk)
       g.fillStyle = '#16181c'; g.fillRect(54 * s, H - 110 * s, 12 * s, 3.5 * s); g.fillRect(72 * s, H - 110 * s, 10 * s, 3.5 * s);
       g.beginPath(); g.ellipse(61 * s, H - 101 * s, 3.4 * s, 4.4 * s, 0, 0, 7); g.ellipse(77 * s, H - 101 * s, 3 * s, 4.2 * s, 0, 0, 7); g.fill();
+      g.fillStyle = '#fff'; for (const [ex, ey] of [[61.8, 103.2], [77.6, 103]]) { g.beginPath(); g.arc(ex * s, H - ey * s, 1.1 * s, 0, 7); g.fill(); }
       g.strokeStyle = '#7a3b2a'; g.lineWidth = 2.4 * s; g.lineCap = 'round'; g.beginPath(); g.arc(68 * s, H - 92 * s, 6 * s, .2, Math.PI - .6); g.stroke();
-    });
+    }, { res: 240 });
     this.sheet.position.x = 0;
     // His own sheet geometry: six vertical columns, unshared and flat-shaded, so he can fold like a concertina.
     const geo = new THREE.PlaneGeometry(1, 1, 6, 1).translate(0, .5, 0).toNonIndexed();
