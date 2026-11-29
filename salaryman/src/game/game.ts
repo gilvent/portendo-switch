@@ -40,6 +40,7 @@ export class Game {
     this.wipe = new Wipe(shell.screen);
     this.stage.scene.add(this.hero.group, this.hero.shadowMesh);
     this.hero.onStep = () => { if (this.hero.sliding) { sfx.scuff(); this.fx.puff(this.hero.body.x, 0, this.hero.body.z, 2, .3); return; } sfx.step(); if (Math.random() < .5) this.fx.puff(this.hero.body.x, 0, this.hero.body.z, 1, .2); };
+    this.hero.onSway = () => sfx.creak();
     this.hero.onJump = () => { sfx.jump(); this.fx.puff(this.hero.body.x, this.hero.body.y, this.hero.body.z, 3, .4); };
     this.hero.onLand = v => { const p = Math.min(1, v / 12); sfx.land(p); this.fx.puff(this.hero.body.x, this.hero.body.y, this.hero.body.z, 3 + Math.round(p * 4), .6); if (p > .5) this.stage.shake(.25); };
     input.onPress(b => this.press(b));
@@ -83,7 +84,10 @@ export class Game {
   }
   private press(b: Button) {
     if (this.busy || !this.place) return;
-    if (b === 'X' || b === 'B') { this.emit(b === 'X' ? 'ticket' : 'back'); return; }
+    // The left hand is the ticket: X brings it up and flips it, Y goes straight to his contact side. Before the gate
+    // has printed one, the gate answers (its reader's tab wiggles): that is where tickets come from.
+    if (b === 'X' || b === 'Y') { if (!this.save.ticket) { sfx.near(); this.emit('no-ticket'); return; } this.emit(b === 'X' ? 'ticket' : 'contact'); return; }
+    if (b === 'B') { this.emit('back'); return; }
     if (b === 'UP') { if (this.near?.up) this.useMech(this.near); return; }
     if (b === 'A') {
       if (this.place && (this.place as Place & { onA?: (g: Game) => boolean }).onA?.(this)) return;
@@ -123,6 +127,8 @@ export class Game {
       input.target = { x: hit.x, z: 0 }; this.pendingUse = null;
     }
   }
+  // B with nothing to put away: a shrug (a squash and a paper tick), not a hop.
+  shrug() { if (this.busy) return; this.hero.squash.x = .9; this.hero.squash.kick(-2); sfx.scuff(); }
   update(dt: number) {
     if (this.freeze > 0) { this.freeze -= dt; return; }
     this.time += dt;
@@ -136,6 +142,7 @@ export class Game {
     }
     if (this.busy) move = { x: 0, z: 0 };
     if (!this.busy) this.hero.body.z = p.lane.z;
+    this.hero.sway = this.busy || this.hero.hang ? { x: 0, y: 0 } : input.sway;
     const hits = this.hero.update(dt, move, input.held.A, { x0: p.lane.x0, x1: p.lane.x1, z0: p.lane.z, z1: p.lane.z }, p.solids);
     for (const h of hits) this.emit('hit', h);
     if (this.pendingUse && this.near === this.pendingUse && !input.target) { this.useMech(this.pendingUse); this.pendingUse = null; }

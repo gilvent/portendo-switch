@@ -75,7 +75,17 @@ meant to feel like (A), and how that is checked.
   agreed; it halves the control and collision work and makes touch trivial). **A** works the mechanism in reach (1.3 m);
   with nothing in reach it jumps (apex about 1.1 m held, 0.75 m on a tap, 0.55 s; the cut on release waits 0.11 s so a
   tap still rings the bell; 1.6 m would put a 1.5 m salaryman's head through the strap rail). **X** flips the ticket. **B / Esc** closes
-  what is open. Touch: tap a spot to walk there; tap an object to walk to it and work it. Mechanisms stand at least 3 m
+  what is open; with nothing open he shrugs. **Y** goes straight to the ticket's contact side (§2.7's "a single
+  button"). Before the gate has printed a ticket, X and Y make the gate reader's tab wiggle: that is where tickets come
+  from. The **right stick** (Q/E/R/F) is free juice: he tips up to 0.22 rad and stretches or slouches, stepped at 12 fps,
+  and in Blibli the bag tower sways with him. Nothing is punched or told by it.
+- **M, the console (pass 7, the owner's layout):** left joy-con: stick on top, then X (cream, "TICKET") and Y (cream,
+  "CONTACT"); right joy-con: A (coral, the largest, outer and higher), B (dark, "BACK"), then the right stick. The left
+  hand is the ticket (card-stock buttons bring up card stock), the right hand is the world. The − and + are gone: they
+  looked pressable and did nothing. The departure board's A is the same coral disc. Rejected for the spare controls
+  (Fable 5.2): lean as a skill (touch has no stick once docked, and it would give the strap beat a second answer), a
+  camera peek (breaks one glance for caption and mechanism), a wave (Expression, which is not aimed at), B as a second
+  jump, mute on a face button. Touch: tap a spot to walk there; tap an object to walk to it and work it. Mechanisms stand at least 3 m
   apart, so A is never ambiguous.
 - **D:** a non-gamer holds → and taps A. A gamer jumps at everything, which the secrets reward.
 - **A:** no control challenge, so the Challenge can live in timing. **Check:** 5 of 5 cold testers move and act within
@@ -183,6 +193,12 @@ meant to feel like (A), and how that is checked.
   Haptics: a pulse per brace note, the pull, the brake, the stop, the dock, the punch. They are not silenced by mute
   (with sound off they are the second channel) and are never the only channel. Mute: the console's volume key, a ♪ key
   at the screen's corner once docked, or M.
+- **M, the mix (pass 7):** levels live in one table, `src/game/mix.ts`, in dB per tag (an sfx entry, a bed, or a
+  place's own sounds), balanced against a ladder under the punch: train, brace and dock 3–7 dB under; the reader, the
+  toys and paper 6–11 dB under; ticks 11 dB under (8 in the last second); steps, scuffs, creaks and the prompt 15–19 dB
+  under. Levels are trimmed there, never by moving a sound's timing. The listening harness (`listen.html` on the dev
+  server, `tests/listen.mjs` to record and measure) plays every family and every beat of a recorded run through the
+  game's own synth and master chain.
 - **A:** Sensation. The jingles make an arrival feel discovered.
 
 ### 2.10 UI and HUD

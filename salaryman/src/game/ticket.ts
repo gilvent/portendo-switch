@@ -29,7 +29,8 @@ export class Ticket {
       if (e === 'place') this.drawCorner();
       if (e === 'tap-out') setTimeout(() => this.bite(), 450);
       if (e === 'ticket') this.state === 'front' ? this.open('back') : this.state === 'back' ? this.close() : this.open('front');
-      if (e === 'back' && (this.state === 'front' || this.state === 'back')) this.close();
+      if (e === 'contact') this.state === 'back' ? this.close() : this.open('back');
+      if (e === 'back') { if (this.state === 'front' || this.state === 'back') this.close(); else this.g.shrug(); }
     });
   }
   private rowData(id: string): Row {
@@ -52,7 +53,7 @@ export class Ticket {
   }
   private hint() {
     const src = (window as unknown as { __input?: { source: string } }).__input?.source;
-    this.big.querySelector('.tk-hint')!.textContent = src === 'touch' ? 'Tap to flip · tap again to put away' : 'X flips it · B puts it away';
+    this.big.querySelector('.tk-hint')!.textContent = src === 'touch' ? 'Tap to flip · tap again to put away' : 'X flips it · Y his contact · B puts it away';
   }
   print() {
     sfx.paper(); this.drawFront(); this.hint();

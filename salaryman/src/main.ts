@@ -10,6 +10,7 @@ import { home } from './scenes/home.ts';
 import { EndCard } from './game/card.ts';
 const sceneFor = (i: number) => (i === 3 ? home() : [blibli, moperty, radjastone][i](i));
 import { sfx } from './game/sfx.ts';
+import { mark, rec } from './core/audio.ts';
 import { Ticket } from './game/ticket.ts';
 
 const shell = new Shell(document.getElementById('app')!);
@@ -35,3 +36,5 @@ if (at) { shell.setDocked(); game.save.ticket = true; if (at === 'car') { if (pa
 else void game.go(platform(), null, false);
 startLoop(dt => game.update(dt), dt => game.render(dt));
 (window as unknown as { __game: Game }).__game = game;
+// The listening harness reads the log of a recorded run (?rec), with the game's own events as marks.
+if (rec.on) { (window as unknown as { __rec: typeof rec; __mark: typeof mark }).__rec = rec; (window as unknown as { __mark: typeof mark }).__mark = mark; game.listeners.add(e => { if (e !== 'hit') mark(`ev:${e}`); }); }

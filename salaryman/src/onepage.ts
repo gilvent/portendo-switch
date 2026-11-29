@@ -3,11 +3,9 @@ import './onepage.css';
 
 // The one-page version: everything the line tells, for a visitor in a hurry. Built from the same content as the game.
 const WORK: Record<string, { stack: string[]; facts: string[] }> = {
-  blibli: { stack: ['Vue', 'Sass', 'Nginx', 'Playwright'], facts: [
-    'Front-end developer in the Customer Experience team, mostly on the Product Detail Page: the entry point of the customer journey, where many product teams’ features meet (promotions, recommendations, variants, shipping).',
-    'Spotlight: the Product Detail revamp, a full redesign with secondary pages for mobile and a simpler add-to-cart flow.',
-    'Product Review: review filters (photo, rating), photo upload while writing a review, and a review photo gallery with grid and list views.',
-    'Lessons: incremental release beats big bang; CSS techniques for UI; browser APIs (lazy loading, intersection observer, service worker, data layer); performance under heavy traffic; test on real devices (EXIF orientation on mobile camera uploads); user images come in every ratio.'
+  blibli: { stack: [], facts: [
+    'Mostly the Product Detail Page, where many product teams’ features meet.',
+    'I worked on its redesign for mobile and on product reviews: filters, photo uploads and a photo gallery.'
   ] },
   moperty: { stack: ['Vue', 'Laravel', 'Sass', 'PostgreSQL', 'Nginx', 'Google Cloud'], facts: [
     'A progressive web app to browse homes for sale or rent around my hometown.',
@@ -24,5 +22,5 @@ document.getElementById('page')!.innerHTML = `
   <p class="play"><a href="./">← Play the commute instead</a></p></header>
   ${LINE.filter(s => WORK[s.id]).map(s => `<section style="--c:${s.color}"><h2>${s.name}</h2><p class="role">${s.role}</p>
     ${WORK[s.id].facts.map(f => `<p>${f}</p>`).join('')}
-    <p class="stack">${WORK[s.id].stack.map(t => `<span>${t}</span>`).join('')}</p>
+    ${WORK[s.id].stack.length ? `<p class="stack">${WORK[s.id].stack.map(t => `<span>${t}</span>`).join('')}</p>` : ''}
     ${s.url ? `<p><a href="${s.url}" target="_blank" rel="noopener">Visit ${s.name} ↗</a></p>` : ''}</section>`).join('')}`;

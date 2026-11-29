@@ -131,7 +131,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   });
   // The sim.
   const sim = { phase: 'stand' as Phase, t: 0, v: 0, a: 0, at: 0, dist: 0, stopAt: 0, express: false };
-  const rumble = bed(420, .7);
+  const rumble = bed(420, .7, 'train:rumble');
   let hold: typeof straps[number] | null = null, held = false, lastJoint = 0, doorOpen = 1, clapped = false, rideNo = 0;
   const holdWindow = () => sim.phase === 'closing' || sim.phase === 'chime' || sim.phase === 'accel' || sim.phase === 'warn' || sim.phase === 'brake' || (sim.phase === 'cruise' && sim.t > R.cruise - .6);
   const door: Mech = {

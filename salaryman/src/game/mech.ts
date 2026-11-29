@@ -37,14 +37,15 @@ export function tab(dir: 'left' | 'right' | 'down' | 'up' | 'turn' = 'right', si
   const mat = tongue.material as THREE.MeshStandardMaterial;
   if (reducedMotion) { mat.emissiveMap = mat.map; }
   const back = new Spring(0, 300, 11);
-  let clock = Math.random() * 2, done = false;
+  let clock = Math.random() * 2, done = false, poked = false;
   return Object.assign(g, {
     tick(dt: number, near: number, alive = true) {
       clock += dt;
       g.visible = alive;
       // The preview: four frames of 83 ms, out, in, out, in.
       const ph = clock % GRAMMAR.wiggleEvery, frame = Math.floor(ph / .083);
-      const out = alive && !done && near < GRAMMAR.wiggleNear && frame < 4 && frame % 2 === 0;
+      if (poked && frame >= 4) poked = false;
+      const out = alive && !done && (near < GRAMMAR.wiggleNear || poked) && frame < 4 && frame % 2 === 0;
       const k = back.step(0, dt);
       if (reducedMotion) { mat.emissive.set(out ? '#5a1a08' : '#000'); slide.position.y = 0; slide.scale.setScalar(1); root.rotation.z = rot; return; }
       if (turn) { root.rotation.z = rot + (out ? .18 : 0) + k * 2.2; slide.position.y = 0; }
@@ -52,6 +53,8 @@ export function tab(dir: 'left' | 'right' | 'down' | 'up' | 'turn' = 'right', si
     },
     // Used: one frame out, then it settles back over 400 ms.
     kick() { back.x = .16; back.v = 0; },
+    // Preview now, from any distance: "this is where that comes from".
+    poke() { clock = Math.ceil(clock / GRAMMAR.wiggleEvery) * GRAMMAR.wiggleEvery; poked = true; },
     spent(v = true) { done = v; }
   });
 }

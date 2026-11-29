@@ -68,7 +68,7 @@ export function home(): Place {
   const gateSolid: Solid = { x0: gateX - .2, x1: gateX + .2, z0: -2, z1: 2, h: 3 };
   const open = new Spring(0, 160, 10); let opened = false, done = false;
   const tapOut: Mech = { id: 'tap-out', x: gateX - .55, reach: 1, at: new THREE.Vector3(gateX, 1.7, 0), label: 'Tap out', on: () => !opened, use: g => void finish(g) };
-  const rail = bed(380, .7);
+  const rail = bed(380, .7, 'home:rail');
   let t = 0, tx = 0, left = false, blown = false, cricket = 1.5, flicker = 6;
   // The ending's camera: null while he walks; then each beat sets it.
   let shot: { x: number; y: number; dist: number; pitch: number; yaw: number } | null = null;

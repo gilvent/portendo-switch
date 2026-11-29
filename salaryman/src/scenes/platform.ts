@@ -46,7 +46,14 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const boardCard = card(3.6, 1.05, (g, W, H) => {
     rrect(g, 0, 0, W, H, 12, '#1d2026');
     label(g, `To ${LINE[0].name}`, 20, H * .3, H * .24, '#f6b73c', 'left', 600); label(g, 'MRT', W - 20, H * .3, H * .18, '#f6b73c', 'right', 700);
-    label(g, boardText[0], 20, H * .68, H * .25, '#ffd27a', 'left', 600); label(g, boardText[1], W - 20, H * .68, H * .2, '#ffd27a', 'right', 500);
+    label(g, boardText[0], 20, H * .68, H * .25, '#ffd27a', 'left', 600);
+    // The board's A is the console's A: a coral disc, so colour ties the board, the prompt and the button with sound off.
+    const m = /^A(?::\s*(.*))?$/.exec(boardText[1]);
+    if (m) {
+      const r = H * .15, cx = W - 20 - r; g.fillStyle = '#e8552d'; g.beginPath(); g.arc(cx, H * .68, r, 0, Math.PI * 2); g.fill();
+      label(g, 'A', cx, H * .69, H * .19, '#fff', 'center', 700);
+      if (m[1]) label(g, m[1], cx - r - 10, H * .68, H * .2, '#ffd27a', 'right', 500);
+    } else label(g, boardText[1], W - 20, H * .68, H * .2, '#ffd27a', 'right', 500);
   }, { rim: .02 });
   boardCard.position.y = -1.1; board.add(boardCard, box(.04, .9, .04, '#5c6168', -1.2, -.1, 0), box(.04, .9, .04, '#5c6168', 1.2, -.1, 0)); group.add(board);
   const say = (a: string, b = '') => { if (a !== boardText[0] || b !== boardText[1]) { boardText = [a, b]; boardCard.redraw(); } };
@@ -89,17 +96,19 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const mark = box(1.3, .015, .5, '#f2c230', P.doorX, 0, -1.7); group.add(mark);
   let doorOpen = 0, lastTick = -1, gust = 0, called = false, flash = 0, squealed = false, littered = false, lurched = false;
   // The air a train pushes, and its wheels on the rail: two held sounds set every frame.
-  const windBed = bed(700, .6), railBed = bed(380, .7);
+  const windBed = bed(700, .6, 'platform:wind'), railBed = bed(380, .7, 'platform:rail');
   const door: Mech = { id: 'door', x: P.doorX, reach: 1.1, at: new THREE.Vector3(P.doorX, 2.3, -1), label: 'Board', up: true, on: () => train.state === 'open', use: g => void board_(g) };
   const tap: Mech = { id: 'gate', x: P.gateX - .55, reach: 1, at: new THREE.Vector3(P.gateX, 1.6, 0), label: 'Tap in', on: () => !called, use: g => openGate(g) };
-  let boarding = false;
+  let boarding = false, noTicket = false;
+  const onEv = (e: string) => { if (e === 'no-ticket') noTicket = true; };
   const self = {
     id: 'platform', group, lane: { x0: -7.4, x1: 7.4, z: 0 }, solids: [gateSolid] as Solid[], mechs: [tap, door], train,
-    enter(g: Game) { g.hero.place(-6.6, 0, 1); g.stage.scene.background = new THREE.Color('#2a2e35'); say('Walk to the gate', input.source === 'touch' ? 'tap floor' : '→'); },
-    exit() { windBed.set(0); railBed.set(0); },
+    enter(g: Game) { g.listeners.add(onEv); g.hero.place(-6.6, 0, 1); g.stage.scene.background = new THREE.Color('#2a2e35'); say('Walk to the gate', input.source === 'touch' ? 'tap floor' : '→'); },
+    exit(g: Game) { g.listeners.delete(onEv); windBed.set(0); railBed.set(0); },
     camera(g: Game) { g.stage.want = { x: .2, y: 2.2, z: 0, dist: 16.5, pitch: .1, yaw: 0 }; },
     update(dt: number, g: Game) {
       gateTab.tick(dt, Math.abs(g.hero.body.x - P.gateX), !called);
+      if (noTicket) { noTicket = false; gateTab.poke(); }
       // The gate's paddles.
       const gp = gateSpring.step(gateOpen ? 1 : 0, dt);
       for (const { pv, s } of paddles) pv.rotation.y = s * gp * 1.45;

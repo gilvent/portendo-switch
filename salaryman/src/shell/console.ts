@@ -13,20 +13,23 @@ export class Shell {
   screen: HTMLElement;      // the game's canvas host
   overlay: HTMLElement;     // DOM drawn over the game (prompts, labels, cards)
   mode: Mode = 'handheld';
-  private btn: Record<'A' | 'B' | 'X', HTMLElement>;
-  private stickKnob: HTMLElement;
+  private btn: Record<'A' | 'B' | 'X' | 'Y', HTMLElement>;
+  private stickKnob: HTMLElement; private stickKnob2: HTMLElement;
 
   constructor(host: HTMLElement) {
     host.innerHTML = `
       <div class="shell" data-mode="handheld" data-testid="shell">
         <div class="dock" aria-hidden="true"><i class="dock-led"></i><span>DOCK</span></div>
         <div class="console" data-testid="console">
-          <div class="joy joy-l"><i class="joy-minus">−</i><div class="stick" data-testid="stick"><i class="knob"></i></div></div>
+          <div class="joy joy-l"><div class="stick" data-testid="stick"><i class="knob"></i></div>
+            <button class="pad-btn pad-x" data-btn="X" data-testid="btn-x" aria-label="X: ticket">X<em>TICKET</em></button>
+            <button class="pad-btn pad-y" data-btn="Y" data-testid="btn-y" aria-label="Y: contact">Y<em>CONTACT</em></button>
+          </div>
           <div class="bezel"><div class="slot"></div><button class="vol" data-testid="mute" aria-label="Sound"></button></div>
-          <div class="joy joy-r"><i class="joy-plus">+</i>
-            <button class="pad-btn pad-x" data-btn="X" data-testid="btn-x" aria-label="X: ticket">X</button>
+          <div class="joy joy-r">
             <button class="pad-btn pad-a" data-btn="A" data-testid="btn-a" aria-label="A: use / jump">A</button>
-            <button class="pad-btn pad-b" data-btn="B" data-testid="btn-b" aria-label="B: back">B</button>
+            <button class="pad-btn pad-b" data-btn="B" data-testid="btn-b" aria-label="B: back">B<em>BACK</em></button>
+            <div class="stick stick-r" data-testid="stick-r"><i class="knob"></i></div>
           </div>
         </div>
         <div class="screen" data-testid="screen"><div class="overlay"></div></div>
@@ -36,15 +39,16 @@ export class Shell {
     this.root = host.querySelector('.shell')!;
     this.screen = host.querySelector('.screen')!;
     this.overlay = host.querySelector('.overlay')!;
-    this.stickKnob = host.querySelector('.knob')!;
-    this.btn = { A: host.querySelector('[data-btn=A]')!, B: host.querySelector('[data-btn=B]')!, X: host.querySelector('[data-btn=X]')! };
-    for (const b of ['A', 'B', 'X'] as const) {
+    this.stickKnob = host.querySelector('.joy-l .knob')!; this.stickKnob2 = host.querySelector('.joy-r .knob')!;
+    this.btn = { A: host.querySelector('[data-btn=A]')!, B: host.querySelector('[data-btn=B]')!, X: host.querySelector('[data-btn=X]')!, Y: host.querySelector('[data-btn=Y]')! };
+    for (const b of ['A', 'B', 'X', 'Y'] as const) {
       const el = this.btn[b];
       el.addEventListener('pointerdown', e => { e.preventDefault(); input.source = 'touch'; input.press(b); });
       const up = () => input.release(b);
       el.addEventListener('pointerup', up); el.addEventListener('pointerleave', up); el.addEventListener('pointercancel', up);
     }
-    this.bindStick(host.querySelector('.stick')!);
+    this.bindStick(host.querySelector('.joy-l .stick')!, (x, y) => input.setStick(x, y));
+    this.bindStick(host.querySelector('.joy-r .stick')!, (x, y) => input.setStick2(x, y));
     // The volume key on the console; once docked, a small key at the screen's corner; M anywhere.
     const vol = host.querySelector<HTMLElement>('.vol')!, vol2 = host.querySelector<HTMLElement>('.mute-docked')!;
     const showVol = () => { for (const v of [vol, vol2]) { v.dataset.muted = String(isMuted()); v.title = isMuted() ? 'Sound off (M)' : 'Sound on (M)'; } };
@@ -55,18 +59,18 @@ export class Shell {
     this.place();
     addEventListener('resize', () => { this.measure(); this.place(); });
   }
-  private bindStick(el: HTMLElement) {
+  private bindStick(el: HTMLElement, set: (x: number, y: number) => void) {
     let id = -1, cx = 0, cy = 0;
     const R = 34;
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy);
       if (l > R) { dx *= R / l; dy *= R / l; }
-      input.setStick(Math.abs(dx) > 6 ? dx / R : 0, Math.abs(dy) > 6 ? dy / R : 0);
+      set(Math.abs(dx) > 6 ? dx / R : 0, Math.abs(dy) > 6 ? dy / R : 0);
     };
     el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; el.setPointerCapture(id); move(e); });
     el.addEventListener('pointermove', move);
-    const end = (e: PointerEvent) => { if (e.pointerId === id) { id = -1; input.setStick(0, 0); } };
+    const end = (e: PointerEvent) => { if (e.pointerId === id) { id = -1; set(0, 0); } };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   }
   // Mirror the verbs onto the console every frame.
@@ -74,7 +78,9 @@ export class Shell {
     this.btn.A.classList.toggle('down', input.held.A);
     this.btn.B.classList.toggle('down', input.held.B);
     this.btn.X.classList.toggle('down', input.held.X);
+    this.btn.Y.classList.toggle('down', input.held.Y);
     this.stickKnob.style.transform = `translate(${input.move.x * 12}px, ${input.move.z * 12}px)`;
+    this.stickKnob2.style.transform = `translate(${input.sway.x * 12}px, ${input.sway.y * 12}px)`;
   }
   // The screen's box: inside the bezel in handheld mode, the whole window once docked.
   // Where the slot is when the console rests in the hands, whatever it is doing now (it may be sliding into the dock).

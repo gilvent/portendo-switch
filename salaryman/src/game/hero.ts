@@ -29,6 +29,10 @@ export class Hero {
   private swing = new Spring(0, 70, 3.2); private lastVx = 0;
   private flipT = 1; private flipFrom = 1;
   squash = new Spring(1, 320, 14);
+  // The right stick: he tips (up to 0.22 rad) and stretches or slouches by hand, stepped at 12 fps like everything he
+  // does. Free juice: nothing is punched, nothing is told.
+  sway = { x: 0, y: 0 }; swayShown = { x: 0, y: 0 }; private swayClock = 0; private swayOn = false;
+  onSway?: () => void;
   private lean = 0; private stride = 0; private coyote = 0; private buffered = 0; private holding = false;
   private shadow: THREE.Mesh;
   onStep?: () => void; onLand?: (speed: number) => void; onJump?: () => void;
@@ -142,7 +146,11 @@ export class Hero {
       if (this.crumpleT > 2.7) { this.crumpleT = -1; this.fold(1, 0, 0, 1); }
     }
     const sq = this.squash.step(1, dt), air = !b.ground ? clamp(b.vy * .03, -.12, .14) : 0;
-    const sy = clamp(sq + air, .65, 1.35), sxs = 1 / Math.sqrt(sy);
+    this.swayClock += dt;
+    if (this.swayClock >= 1 / 12) { this.swayClock %= 1 / 12; const k = .5; this.swayShown.x += (this.sway.x - this.swayShown.x) * k; this.swayShown.y += (this.sway.y - this.swayShown.y) * k; if (Math.abs(this.swayShown.x) < .02) this.swayShown.x = 0; if (Math.abs(this.swayShown.y) < .02) this.swayShown.y = 0; }
+    const swayOn = Math.abs(this.sway.x) > .3 || Math.abs(this.sway.y) > .3; if (swayOn && !this.swayOn) this.onSway?.(); this.swayOn = swayOn;
+    const stretch = this.swayShown.y < 0 ? 1 - this.swayShown.y * .06 : 1 - this.swayShown.y * .1;
+    const sy = clamp((sq + air) * stretch, .65, 1.35), sxs = 1 / Math.sqrt(sy);
     const bob = b.ground ? Math.abs(Math.sin(this.stride * Math.PI)) * .06 : 0;
     this.group.position.set(b.x, b.y + bob, b.z);
     this.sheet.scale.set((1.05 + .07) * sx * sxs, (HERO.height + .07) * sy, 1);
@@ -153,7 +161,8 @@ export class Hero {
     this.swing.kick((this.lastVx - b.vx) * 1.4); this.lastVx = b.vx;
     const sw = reducedMotion ? 0 : clamp(this.swing.step(0, dt), -1.2, 1.2) * this.facing;
     for (const o of this.swingers) o.rotation.z = sw;
-    this.group.rotation.z = reducedMotion ? clamp(this.lean, -.15, .15) : this.lean;
+    const tip = -this.swayShown.x * .22;
+    this.group.rotation.z = reducedMotion ? clamp(this.lean + tip * .5, -.15, .15) : this.lean + tip;
     // A card turning shows its edge: a little yaw sells it as paper.
     this.sheet.rotation.y = this.flipT < 1 ? Math.sin(this.flipT * Math.PI) * .5 : 0;
     this.shadow.position.set(b.x + .08, b.floor + .012, b.z + .02);

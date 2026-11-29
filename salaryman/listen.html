@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening Harness</title>
+<style>
+  :root { --ink: #23262b; --paper: #fff8ec; --coral: #e8552d; --mute: #6b727c; --line: #e6dccb; --bg: #fff8ec; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #eee6d8; --paper: #23262b; --mute: #9aa0a8; --line: #3a3f47; --bg: #1a1d21; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; } h2 { margin: 28px 0 8px; font-size: 16px; }
+  p.lead { margin: 0 0 16px; color: var(--mute); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 16px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--coral); }
+  label { color: var(--mute); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--mute); font-size: 13px; }
+  td.n { text-align: right; } .warn { color: var(--coral); font-weight: 600; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Listening harness</h1>
+  <p class="lead">Dev only. Every sound family and every recorded beat of a run, played through the game's own synth and master chain. Each row is measured offline: loudest 100 ms window (full range and above 400 Hz, roughly what a phone speaker plays), and the target from the palette's ladder.</p>
+  <div class="bar">
+    <button id="all-fam">Play every family</button>
+    <button id="all-beat">Play every beat</button>
+    <button id="stop">Stop</button>
+    <label><input type="checkbox" id="phone"> Phone speaker (cut below 400 Hz)</label>
+  </div>
+  <h2>Families</h2>
+  <div class="wrap"><table id="fam"></table></div>
+  <h2>Beats (from the last recorded run)</h2>
+  <div class="wrap"><table id="beat"></table></div>
+</main>
+<script type="module" src="/src/dev/listen.ts"></script>
+</body>
+</html>

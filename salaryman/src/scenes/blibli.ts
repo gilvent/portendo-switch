@@ -30,6 +30,7 @@ function makeBag(k: Kit) {
   const tower = new THREE.Group(); tower.position.y = .46; g.add(tower);
   const items: { m: Item; lift: number }[] = [];
   const lean = new Spring(0, 90, 6), pop = new Spring(.01, 300, 12), wob = new Settle();
+  let lastSway = 0;
   let side = -1, lastVx = 0, wasGround = true, shown = false;
   g.visible = false;
   const height = () => items.reduce((n, it) => n + it.m.h, 0);
@@ -56,7 +57,7 @@ function makeBag(k: Kit) {
       side += (-h.facing - side) * Math.min(1, dt * 10);
       g.position.set(side * .44, .2, .14);
       g.scale.setScalar(Math.max(.01, pop.step(1, dt)) * (1 + wob.step(dt) * .06));
-      lean.kick(-(b.vx - lastVx) * .7); lastVx = b.vx;
+      lean.kick(-(b.vx - lastVx) * .7 - (h.swayShown.x - lastSway) * 4); lastVx = b.vx; lastSway = h.swayShown.x;
       const L = reducedMotion ? 0 : clamp(lean.step(0, dt), -.5, .5);
       let y = 0;
       items.forEach((it, i) => {
@@ -422,7 +423,7 @@ function till(k: Kit, bag: Bag) {
     await g.anims.play(100, kk => { drawer.position.z = z + .1 + stepped(kk, 12, 100) * .35; });
     g.fx.burst(x - .45, top + 1.3, z, [CREAM], 6, .4);
     clerk.position.y = .5; if (told) sfx.clack(.5);
-    if (!told) { told = true; k.tell(g, 'till', 'Do I still get the staff discount?', V(x, 2.95)); }
+    if (!told) { told = true; k.tell(g, 'till', 'Staff discount: expired. It\'ll beat me to the train.', V(x, 2.95)); }
     await g.anims.wait(220); clerk.position.y = .35;
     void g.anims.play(400, kk => { rpiv.scale.y = Math.max(.001, (1 - kk) * rpiv.scale.y); });
     // Sealed, down the chute, into the courier's box.
@@ -476,7 +477,7 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
   });
   const crowd = Array.from({ length: 22 }, (_, j) => { const c = person(CROWD[j % CROWD.length]); const bg = box(.3, .32, .14, BLUE, .1, 1.3, .06); bg.visible = false; c.add(bg); c.visible = false; c.position.set(-3, 0, -.5 - (j % 3) * .5); k.group.add(c); return { c, bg, d: j * .07 }; });
   let rush = -1, swing = 0, sw = 0, rung = false;
-  const herd = bed(360, .8);
+  const herd = bed(360, .8, 'shop:herd');
   k.parts.push({ exit: () => herd.set(0), update: (dt, g) => {
     const h = g.hero.body;
     if (!h.ground && Math.abs(h.x - B.bell) < 3 && Math.random() < dt * 4) sw += rand(-.4, .4);

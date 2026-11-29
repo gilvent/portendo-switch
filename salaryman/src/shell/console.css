@@ -10,16 +10,23 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; f
 .joy { width: calc(min(62vh, 38vw) * .36); position: relative; background: linear-gradient(160deg, #f1f3f6, var(--shell) 45%, var(--shell-d)); }
 .joy-l { border-radius: 48% 8px 8px 48% / 26% 8px 8px 26%; }
 .joy-r { border-radius: 8px 48% 48% 8px / 8px 26% 26% 8px; }
-.joy-minus, .joy-plus { position: absolute; top: 7%; font-style: normal; font-weight: 700; font-size: 22px; color: #6b727c; }
-.joy-minus { right: 14%; } .joy-plus { left: 14%; }
-.stick { position: absolute; left: 50%; top: 34%; translate: -50% -50%; width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4b525c, #22262c); box-shadow: inset 0 3px 6px #0006, 0 2px 0 #fff8; touch-action: none; }
+.stick { position: absolute; left: 52%; top: 27%; translate: -50% -50%; width: 50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4b525c, #22262c); box-shadow: inset 0 3px 6px #0006, 0 2px 0 #fff8; touch-action: none; }
+.stick-r { left: 46%; top: 66%; width: 40%; }
 .knob { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a626d, #2e333a); box-shadow: 0 4px 6px #0007; transition: transform .06s; }
-.pad-btn { position: absolute; width: 30%; aspect-ratio: 1; border-radius: 50%; border: 0; font: 700 clamp(14px, 2.2vw, 28px) Fredoka, sans-serif; color: #fff; cursor: pointer; touch-action: none;
+.stick-r .knob { background: radial-gradient(circle at 40% 35%, #8a929c, #5a616b); }
+/* Left hand is the ticket (cream buttons: card stock brings up card stock); right hand is the world. A is the one
+   saturated thing on the console, the biggest, outer and higher, with B inner and lower. */
+.pad-btn { position: absolute; translate: -50% -50%; width: 28%; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; font: 700 clamp(12px, 1.9vw, 24px) Fredoka, sans-serif; color: #fff; cursor: pointer; touch-action: none;
   box-shadow: 0 6px 0 #0005, inset 0 -4px 0 #0003; transition: transform .05s, box-shadow .05s; }
+.pad-btn em { position: absolute; left: 50%; top: 100%; translate: -50% 6px; font: 600 9px Fredoka, sans-serif; letter-spacing: .08em; color: #6b727c; font-style: normal; white-space: nowrap; pointer-events: none; }
+@container (max-width: 90px) { .pad-btn em { display: none; } }
+.joy { container-type: inline-size; }
 .pad-btn.down { transform: translateY(5px); box-shadow: 0 1px 0 #0005, inset 0 -2px 0 #0003; }
-.pad-x { left: 20%; top: 22%; width: 24%; background: radial-gradient(circle at 40% 30%, #5d6672, #363c45); font-size: clamp(11px, 1.6vw, 20px); }
-.pad-a { left: 54%; top: 36%; background: radial-gradient(circle at 40% 30%, #ff7a52, var(--coral)); }
-.pad-b { left: 26%; top: 58%; background: radial-gradient(circle at 40% 30%, #5d6672, #363c45); }
+.pad-x { left: 32%; top: 56%; background: radial-gradient(circle at 40% 30%, #fffdf7, #efe4cf); color: var(--ink); }
+.pad-y { left: 68%; top: 67%; background: radial-gradient(circle at 40% 30%, #fffdf7, #efe4cf); color: var(--ink); }
+.pad-a { left: 64%; top: 20%; width: 42%; font-size: clamp(16px, 2.6vw, 32px); background: radial-gradient(circle at 40% 30%, #ff7a52, var(--coral)); }
+.pad-a::after { content: ''; position: absolute; inset: -25%; border-radius: 50%; }
+.pad-b { left: 27%; top: 37%; background: radial-gradient(circle at 40% 30%, #5d6672, #363c45); }
 .dock { position: absolute; left: 50%; bottom: -2px; translate: -50% 0; width: min(34vw, 300px); height: 64px; border-radius: 12px 12px 0 0;
   background: linear-gradient(#f4f5f7, #c9ced5); display: grid; place-items: center; color: #8a919b; font-weight: 700; letter-spacing: .18em; font-size: 13px; transition: transform .5s, opacity .5s; }
 .dock-led { position: absolute; left: 14px; bottom: 12px; width: 6px; height: 6px; border-radius: 50%; background: #4b5059; transition: background .3s .5s, box-shadow .3s .5s; }
