@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { box, card, label, mat, rrect } from '../game/paper.ts';
+import { box, card, fold, label, mat, rrect } from '../game/paper.ts';
 import { Settle, stepped } from '../game/mech.ts';
 import { sfx } from '../game/sfx.ts';
 import { bed, buzz, noise, tone } from '../core/audio.ts';
@@ -104,7 +104,7 @@ function fascia(k: Kit) {
 // The greeter at the door bows, and a flat bag hops onto his arm and pops open. It says "shop" in the first second.
 function greeter(k: Kit, bag: Bag) {
   const x = BLIBLI.greeter, c = person({ shirt: BLUE, face: 'smile' }); c.position.set(x, 0, -1.1); k.group.add(c);
-  k.group.add(box(.5, .8, .4, '#d7dbe0', x - .75, 0, -1.5));
+  k.group.add(fold(.5, .8, .4, '#d7dbe0', x - .75, 0, -1.5, -.3));
   for (let j = 0; j < 3; j++) k.group.add(box(.42, .05, .22, BLUE, x - .75, .8 + j * .06, -1.5));
   let t = -1;
   k.parts.push({ update: (dt, g) => {
@@ -136,7 +136,7 @@ function priceTag(price: () => number) {
 }
 function lamp(k: Kit, bag: Bag) {
   const x = BLIBLI.lamp, z = -1.3;
-  k.group.add(box(1.1, .95, .8, CREAM, x, 0, z));
+  k.group.add(fold(1.1, .95, .8, CREAM, x, 0, z, -.35));
   const lampM = lampModel(VARIANTS[0].c); lampM.position.set(x - .05, .95, z); k.group.add(lampM);
   const wheel = new THREE.Group(); wheel.position.set(x, .48, z + .42); k.group.add(wheel);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .05, 24), mat('#d7dbe0')); disc.rotation.x = Math.PI / 2; wheel.add(disc);
@@ -149,7 +149,9 @@ function lamp(k: Kit, bag: Bag) {
     n = (n + 1) % 3; t.kick();
     const from = wheel.rotation.z;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
-    await g.anims.play(220, kk => { wheel.rotation.z = from - stepped(kk, 12, 220) * 2.094; lampM.scale.y = 1 - Math.sin(stepped(kk, 12, 220) * Math.PI) * .7; });
+    // The lamp turns over like a card in three poses (face, edge, back) and comes round in the next colour.
+    const ry = lampM.rotation.y; let swapped = false;
+    await g.anims.play(220, kk => { const q = stepped(kk, 12, 220); wheel.rotation.z = from - q * 2.094; lampM.rotation.y = ry + Math.round(q * 2) / 2 * Math.PI; if (q >= .5 && !swapped) { swapped = true; lampM.setColor(VARIANTS[n].c); } });
     lampM.setColor(VARIANTS[n].c); tag.redraw(); settle.kick(); sfx.pop(); glow = 1; tone({ f: 1800, d: .03, type: 'square', v: .08, at: .05 });
     g.fx.burst(x, 1.6, z + .4, [VARIANTS[n].c, CREAM], 10, .7);
     void bag.add(g, mini(VARIANTS[n].c, 'lamp', .2, .24), V(x, 1.4, z + .3));
@@ -185,7 +187,7 @@ function shelf(k: Kit, x: number, colors: string[]) {
 // over the floor; the cans hop back up in stop-motion. Second time, only the top can drops (into the bag). Third, down.
 function cans(k: Kit, bag: Bag) {
   const x = BLIBLI.cans, z = -1.25, top = .72, R = .12, HC = .27;
-  k.group.add(box(1.5, top, .7, '#cfd3d8', x, 0, z));
+  k.group.add(fold(1.5, top, .7, '#cfd3d8', x, 0, z, -.26));
   k.group.add(box(.05, 1.2, .05, '#8a919b', x + 1.05, 0, z + .1));
   const tag = priceTag(() => 12); tag.position.set(x + 1.05, 1.2, z + .14); k.group.add(tag);
   const home: { x: number; y: number }[] = [];
@@ -324,16 +326,16 @@ function fitting(k: Kit) {
 // After that, A pushes the spring back in, the box rattles, and out comes the next toy.
 function toyModel(n: number) {
   const g = new THREE.Group();
-  if (n === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10), mat(SUN)); b.position.y = .17; const h = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), mat(SUN)); h.position.set(.1, .38, 0); g.add(b, h, box(.1, .04, .08, '#e67e22', .22, .35, 0)); }
+  if (n === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10), mat(SUN)); b.position.y = .17; const h = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), mat(SUN)); h.position.set(.1, .38, 0); g.add(b, h, box(.1, .04, .08, '#d9a441', .22, .35, 0)); }
   if (n === 1) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .4, 12), mat(MINT)); c.position.y = .2; g.add(c, box(.16, .06, .07, MINT, -.13, .22, 0), box(.06, .12, .07, MINT, -.2, .28, 0), box(.14, .06, .07, MINT, .12, .28, 0), box(.06, .1, .07, MINT, .17, .33, 0)); }
   if (n === 2) { g.add(box(.3, .26, .24, '#9aa0a8', 0, 0, 0), box(.22, .18, .2, '#b7bec7', 0, .26, 0), box(.03, .12, .03, '#8a919b', 0, .44, 0), box(.06, .06, .02, '#b3263a', -.05, .32, .1), box(.06, .06, .02, '#b3263a', .05, .32, .1)); }
-  if (n === 3) { const ear = (s: number) => { const e = new THREE.Mesh(new THREE.ConeGeometry(.06, .12, 4), mat('#e67e22')); e.position.set(s * .08, .46, 0); return e; }; g.add(box(.28, .22, .2, '#e67e22', 0, 0, 0), box(.24, .2, .2, '#e67e22', 0, .22, 0), ear(-1), ear(1)); }
+  if (n === 3) { const ear = (s: number) => { const e = new THREE.Mesh(new THREE.ConeGeometry(.06, .12, 4), mat('#d9a441')); e.position.set(s * .08, .46, 0); return e; }; g.add(box(.28, .22, .2, '#d9a441', 0, 0, 0), box(.24, .2, .2, '#d9a441', 0, .22, 0), ear(-1), ear(1)); }
   g.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return g;
 }
 function surprise(k: Kit, bag: Bag) {
   const x = BLIBLI.box, z = -1.2, S = .9;
-  k.group.add(box(S, .8, S, BLUE, x, 0, z), box(.14, .81, S + .02, SUN, x, 0, z), box(S + .02, .81, .14, SUN, x, 0, z));
+  k.group.add(fold(S, .8, S, BLUE, x, 0, z), box(.14, .81, S + .02, SUN, x, 0, z), box(S + .02, .81, .14, SUN, x, 0, z));
   const lid = new THREE.Group(); lid.position.set(x, .8, z - S / 2); k.group.add(lid);
   lid.add(box(S + .06, .12, S + .06, BLUE, 0, 0, S / 2), box(.15, .13, S + .07, SUN, 0, 0, S / 2));
   const coil = new THREE.Group(); coil.position.set(x, .8, z); k.group.add(coil);
@@ -383,15 +385,20 @@ function surprise(k: Kit, bag: Bag) {
 // ka-ching, the bag is sealed and slides down the chute into the courier's box, and the courier rides it to the trains.
 function till(k: Kit, bag: Bag) {
   const x = BLIBLI.till, z = -1.3, top = 1.05, cx = BLIBLI.courier;
-  k.group.add(box(2.3, top, .8, '#d7dbe0', x, 0, z), box(2.32, .05, .82, '#b7bec7', x, top - .05, z));
-  k.group.add(box(.6, .4, .5, INK, x - .45, top, z), box(.3, .03, .1, '#000', x - .45, top + .4, z));
+  k.group.add(fold(2.3, top, .8, '#d7dbe0', x, 0, z), box(2.32, .05, .82, '#b7bec7', x, top - .05, z));
+  k.group.add(fold(.6, .4, .5, '#3a3e46', x - .45, top, z, -.3), box(.3, .03, .1, '#000', x - .45, top + .4, z));
   const drawer = box(.52, .12, .4, '#9aa0a8', x - .45, top - .14, z + .1); k.group.add(drawer);
   k.group.add(box(.05, .55, .05, '#5c6168', x + .15, top, z), box(.05, .55, .05, '#5c6168', x + .55, top, z), box(.45, .05, .1, '#5c6168', x + .35, top + .55, z));
-  const beam = box(.36, .015, .3, '#ff5b5b', x + .35, top + .01, z); (beam.material as THREE.MeshStandardMaterial).emissive.set('#ff2020'); beam.visible = false; k.group.add(beam);
+  const beam = box(.36, .015, .3, '#35e0a0', x + .35, top + .01, z); (beam.material as THREE.MeshStandardMaterial).emissive.set('#1fbf80'); beam.visible = false; k.group.add(beam);
   k.group.add(box(.6, .35, .5, '#c3c9d0', x, 0, z - .75));
   const clerk = person({ shirt: BLUE, build: 'big', temper: 'cool' }); clerk.position.set(x - .1, .35, z - .75); k.group.add(clerk);
   const receipt = card(.2, 1, (g, W, H) => { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = '#c9ccd1'; for (let j = 0; j < 14; j++) g.fillRect(W * .15, H * (.04 + j * .07), W * (j % 3 ? .7 : .45), H * .018); }, { rim: .01, res: 120 });
-  const rpiv = new THREE.Group(); rpiv.position.set(x - .45, top + .41, z); rpiv.add(receipt); rpiv.scale.y = .001; k.group.add(rpiv);
+  // The receipt slides up out of the register (paper moves the way paper can: it is fed, it does not stretch).
+  const rpiv = new THREE.Group(); rpiv.position.set(x - .45, top + .41, z); rpiv.add(receipt); k.group.add(rpiv);
+  const fed = { y: 0 }; const feed = (v: number) => { fed.y = v; receipt.position.y = v - 1.01; };
+  feed(0);
+  // The till's tab stands in a reader slot on the counter's front, like the gate's: "pay here".
+  const t = k.tab('up', .3); t.position.set(x + .35, top - .5, z + .42); k.group.add(t);
   // The chute, from the hatch at the counter's end down into the courier's box.
   const hatch = box(.4, .2, .5, '#9aa0a8', x + 1.05, top, z); k.group.add(hatch);
   const chute = box(1.1, .05, .4, '#b7bec7', 0, 0, 0); chute.position.set(x + 1.65, top + .02, z + .3); chute.rotation.z = -.22; k.group.add(chute);
@@ -404,11 +411,11 @@ function till(k: Kit, bag: Bag) {
   const parcel = new THREE.Group(); parcel.add(box(.32, .38, .18, BLUE), box(.06, .2, .01, CREAM, .07, .2, .095)); parcel.visible = false; k.group.add(parcel);
   let busy = false, away = 0, told = false, wheelie = 0, clipped = false;
   k.mechs.push({ id: 'till', reach: 1.7, x, at: V(x, 2.5), label: () => (bag.count ? `Pay (${bag.count})` : 'Pay'), on: () => !busy && away <= 0, use: async (g: Game) => {
-    busy = true;
+    busy = true; t.kick();
     const things = bag.take(); bag.hide();
     const SCALE = [523, 587, 659, 784, 880, 988, 1046, 1175];
     let notch = 0;
-    const chatter = () => { notch++; const want = Math.min(1, .12 + notch * .11); const a = rpiv.scale.y; void g.anims.play(80, kk => { rpiv.scale.y = a + (want - a) * stepped(kk, 12, 80); }); noise({ d: .05, f: 3000, q: 1.5, v: .12 }); };
+    const chatter = () => { notch++; const want = Math.min(1, .12 + notch * .11); const a = fed.y; void g.anims.play(80, kk => { feed(a + (want - a) * stepped(kk, 12, 80)); }); noise({ d: .05, f: 3000, q: 1.5, v: .12 }); };
     if (!things.length) { tone({ f: 330, d: .12, type: 'square', v: .1 }); beam.visible = true; chatter(); await g.anims.wait(250); }
     for (let j = 0; j < things.length; j++) {
       const { m, p } = things[j]; k.group.add(m); m.position.copy(p);
@@ -430,7 +437,7 @@ function till(k: Kit, bag: Bag) {
     clerk.position.y = .5; if (told) sfx.clack(.5);
     if (!told) { told = true; k.tell(g, 'till', 'Staff discount: expired. It\'ll beat me to the train.', V(x, 2.95)); }
     await g.anims.wait(220); clerk.position.y = .35;
-    void g.anims.play(400, kk => { rpiv.scale.y = Math.max(.001, (1 - kk) * rpiv.scale.y); });
+    const out = fed.y; void g.anims.play(400, kk => { feed(out * (1 - stepped(kk, 12, 400))); });
     // Sealed, down the chute, into the courier's box.
     parcel.visible = true; parcel.position.set(x + 1.05, top + .2, z + .3); parcel.rotation.set(0, 0, 0);
     await g.anims.play(420, kk => { const e = kk * kk; parcel.position.set(x + 1.1 + e * (cx - .3 - x - 1.1), top + .2 - e * (top + .2 - .86), z + .3); parcel.rotation.z = -e * Math.PI * 2; });
@@ -443,7 +450,7 @@ function till(k: Kit, bag: Bag) {
     for (let j = 0; j < 18; j++) noise({ d: .03, f: 420, q: 2, v: .2 * (1 - j / 18), at: .15 + j / 12 });
     wheelie = 1; away = 9; busy = false; clipped = false;
   } });
-  k.parts.push({ update: (dt, g) => {
+  k.parts.push({ tabs: [{ tab: t, x, alive: () => !busy && away <= 0 }], update: (dt, g) => {
     if (away > 0) {
       away -= dt;
       const t = 9 - away;
@@ -471,7 +478,7 @@ function strollers(k: Kit) {
 // shoppers pours in from the trains and back out with full bags, and coupons flutter down. The shop stays on sale.
 function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[]) {
   const B = BLIBLI;
-  const cup = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 16, 1, true), new THREE.MeshStandardMaterial({ color: SUN, side: THREE.DoubleSide, metalness: .3, roughness: .5 }));
+  const cup = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 6, 1, true), new THREE.MeshStandardMaterial({ color: SUN, side: THREE.DoubleSide, metalness: 0, roughness: .9, flatShading: true }));
   cup.position.y = -.16; cup.castShadow = true;
   bell.add(cup, box(.03, .3, .03, '#8a919b', 0, 0, 0), box(.015, .4, .015, '#d9cdb6', 0, -.72, 0), box(.08, .14, .08, SUN, 0, -.58, 0)); k.group.add(bell);
   // The wave runs the whole floor, the two flags either side of the bell included, so it is seen from where he jumps.

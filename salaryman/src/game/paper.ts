@@ -11,6 +11,14 @@ export function box(w: number, h: number, d: number, color: THREE.ColorRepresent
   m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
+// A folded volume: a box whose faces are cut in tones of its own colour (the top a step paler, the side away from the
+// light a step darker), turned `yaw` radians so the camera sees more than one face. Detail by tone, never by outline.
+export function fold(w: number, h: number, d: number, color: THREE.ColorRepresentation, x = 0, y = 0, z = 0, yaw = 0) {
+  const c = new THREE.Color(color), t = (k: number) => mat(c.clone().multiplyScalar(k));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [t(.85), t(.95), t(1.08), t(.8), t(1), t(.9)]);
+  m.position.set(x, y + h / 2, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
 // A card drawn by a 2D canvas painter: the quickest way to put a face, a sign or a label on paper.
 export function card(w: number, h: number, paint: (g: CanvasRenderingContext2D, W: number, H: number) => void, opts: { rim?: number; res?: number; double?: boolean } = {}) {
   const res = opts.res ?? 160, rim = opts.rim ?? .035;

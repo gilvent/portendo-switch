@@ -38,11 +38,27 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   for (const x of [-7.3, -4.4, -1.45, 1.45, 4.4, 7.3]) group.add(box(x === -1.45 || x === 1.45 ? .5 : .4, 1.3, .14, '#e9edf1', x, 1.05, backZ));
   group.add(box(.3, H, D, '#dfe4ea', -W / 2 - .15, 0, -.2), box(.3, H, D, '#dfe4ea', W / 2 + .15, 0, -.2));
   group.add(box(W, .12, .35, '#f4f6f8', 0, H, backZ + .18));
-  // Seats under the windows.
-  for (const x of [-5.85, -2.95, 2.95, 5.85]) group.add(box(2.5, .48, .6, '#2f6f9f', x, 0, backZ + .38), box(2.5, .5, .12, '#2f6f9f', x, .48, backZ + .12));
+  // Relief on the back wall (it encloses the car): window frames that stand 0.10 proud with a sill, no glass.
+  for (const x of [-5.85, -2.95, 2.95, 5.85]) {
+    const fz = backZ + .12, c = '#f6f8fa';
+    group.add(box(2.62, .08, .1, c, x, 2.31, fz), box(2.62, .08, .1, c, x, 1.01, fz), box(.08, 1.42, .1, c, x - 1.27, .97, fz), box(.08, 1.42, .1, c, x + 1.27, .97, fz), box(2.62, .05, .2, '#d9dee4', x, .98, fz + .06));
+  }
+  // Seats under the windows: a dark kickboard, four cushions and four backs leaned 8°, an end panel and a pole each end.
+  for (const x of [-5.85, -2.95, 2.95, 5.85]) {
+    group.add(box(2.5, .36, .5, '#24587f', x, 0, backZ + .36));
+    for (let j = 0; j < 4; j++) {
+      const cx = x - .93 + j * .62;
+      group.add(box(.58, .12, .56, '#3a7fb3', cx, .36, backZ + .4));
+      const back = box(.58, .5, .1, '#3a7fb3', cx, .48, backZ + .14); back.rotation.x = -.14; group.add(back);
+    }
+    for (const sd of [-1, 1]) group.add(box(.06, .75, .5, '#b7bec7', x + sd * 1.28, 0, backZ + .38));
+  }
   // The doors.
   const doorL = box(.86, 2.25, .06, '#cfd5dc', -.45, 0, backZ + .1), doorR = box(.86, 2.25, .06, '#cfd5dc', .45, 0, backZ + .1);
   group.add(doorL, doorR, box(1.9, .1, .2, '#3d444e', 0, 2.25, backZ + .1));
+  // The doorway stands proud too: a portal frame, a dark window and a rubber edge on each leaf (they ride with it).
+  group.add(box(.1, 2.35, .12, '#d9dee4', -.95, 0, backZ + .14), box(.1, 2.35, .12, '#d9dee4', .95, 0, backZ + .14));
+  for (const [d, sd] of [[doorL, 1], [doorR, -1]] as const) d.add(box(.5, .72, .02, '#2b3038', -sd * .02, .02, .035), box(.03, 2.25, .07, '#23262b', sd * .43, -1.125, 0));
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 8), new THREE.MeshStandardMaterial({ color: '#f6b73c', emissive: '#000' }));
   lamp.position.set(.85, 2.45, backZ + .15); lamp.visible = false; group.add(lamp);
   // The bar over the doors: the eye's twin of every warning. Amber, three pulses: brace (the chime, the arrival).
@@ -63,15 +79,24 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   // After the first ride it advertises the stop just left.
   let adLine = '';
   const adCard = card(2.6, .5, (g, Wd, Ht) => { rrect(g, 0, 0, Wd, Ht, 10, '#f6b73c'); label(g, adLine || HELLO[ad], Wd / 2, Ht / 2, Ht * .42, '#23262b', 'center', 700, Wd * .9); }, { rim: .03 });
-  adCard.position.set(-4.4, 2.76, backZ + .12); group.add(adCard);
+  // The ad cove leans out 12° over the seats, on a ledge: the cards catch the light and cast on the wall.
+  adCard.position.set(-4.4, 2.76, backZ + .16); adCard.rotation.x = .21; group.add(adCard);
+  group.add(box(W - .4, .04, .22, '#d9dee4', 0, 2.72, backZ + .14));
   // Three poster frames, empty at first: each project he visits puts its poster up.
   let visited: string[] = [];
-  const POSTER: Record<string, { mark: string; line: string }> = { blibli: { mark: '🛍', line: 'All in one bag' }, moperty: { mark: '⌂', line: 'Homes near you' }, radjastone: { mark: '◆', line: 'Natural stone' } };
+  const POSTER: Record<string, { line: string }> = { blibli: { line: 'All in one bag' }, moperty: { line: 'Homes near you' }, radjastone: { line: 'Natural stone' } };
+  // Each poster's mark is a cut shape, not a font's glyph: a bag, a house, a cut stone.
+  const mark = (g: CanvasRenderingContext2D, id: string, cx: number, cy: number, r: number) => {
+    g.fillStyle = '#fffaf0'; g.strokeStyle = '#fffaf0'; g.lineWidth = r * .16; g.beginPath();
+    if (id === 'blibli') { g.roundRect(cx - r * .62, cy - r * .35, r * 1.24, r * 1.1, r * .14); g.fill(); g.beginPath(); g.arc(cx, cy - r * .35, r * .36, Math.PI, 0); g.stroke(); }
+    else if (id === 'moperty') { g.moveTo(cx - r * .7, cy - r * .05); g.lineTo(cx, cy - r * .75); g.lineTo(cx + r * .7, cy - r * .05); g.lineTo(cx + r * .52, cy - r * .05); g.lineTo(cx + r * .52, cy + r * .75); g.lineTo(cx - r * .52, cy + r * .75); g.lineTo(cx - r * .52, cy - r * .05); g.closePath(); g.fill(); }
+    else { g.moveTo(cx, cy - r * .75); g.lineTo(cx + r * .7, cy - r * .1); g.lineTo(cx + r * .3, cy + r * .75); g.lineTo(cx - r * .3, cy + r * .75); g.lineTo(cx - r * .7, cy - r * .1); g.closePath(); g.fill(); }
+  };
   const posters = [2.6, 4.6, 6.6].map((x, j) => { const c = card(1.7, .55, (g, Wd, Ht) => {
     const id = visited[j], st = LINE.find(l => l.id === id);
     if (!st) { rrect(g, 0, 0, Wd, Ht, 8, '#d4d9df'); g.setLineDash([6, 5]); g.strokeStyle = '#b3bac2'; g.lineWidth = 3; g.strokeRect(8, 8, Wd - 16, Ht - 16); return; }
-    rrect(g, 0, 0, Wd, Ht, 8, st.color); label(g, POSTER[id].mark, Ht * .45, Ht / 2, Ht * .5, '#fffaf0'); label(g, st.name, Ht * .9, Ht * .38, Ht * .3, '#fffaf0', 'left', 700); label(g, POSTER[id].line, Ht * .9, Ht * .7, Ht * .2, '#fffaf0cc', 'left', 500);
-  }, { rim: .02 }); c.position.set(x, 2.78, backZ + .12); group.add(c); return c; });
+    rrect(g, 0, 0, Wd, Ht, 8, st.color); mark(g, id, Ht * .45, Ht / 2, Ht * .3); label(g, st.name, Ht * .9, Ht * .38, Ht * .3, '#fffaf0', 'left', 700); label(g, POSTER[id].line, Ht * .9, Ht * .7, Ht * .2, '#fffaf0cc', 'left', 500);
+  }, { rim: .02 }); c.position.set(x, 2.78, backZ + .16); c.rotation.x = .21; group.add(c); return c; });
   // The clock over the far seats: the day goes on, ride by ride. (Underground has no daylight; the clock is the day.)
   const TIMES = ['8:52', '12:10', '15:24', '18:47', '21:05', '22:30'];
   let clockText = TIMES[0];
@@ -92,7 +117,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   const outside = new THREE.Group(); outside.position.z = -2.9; group.add(outside);
   const tunnel = box(60, 3.6, .1, '#101318', 0, -.1, -.6); tunnel.castShadow = false; outside.add(tunnel);
   const lamps: THREE.Mesh[] = [];
-  for (let i = 0; i < 12; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.7, .12, .05), new THREE.MeshBasicMaterial({ color: '#ffe3a0' })); l.position.set(-30 + i * 5, 2.2, -.5); outside.add(l); lamps.push(l); }
+  for (let i = 0; i < 12; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.7, .12, .05), new THREE.MeshBasicMaterial({ color: '#ffe3a0' })); l.position.set(-30 + i * 5, 1.7, -.5); outside.add(l); lamps.push(l); }
   const station = new THREE.Group(); outside.add(station);
   // The station lights itself (it is outside the car's shadow), and columns cross the windows as it slides in; at rest
   // each hides behind a pillar so the windows are clean.
