@@ -145,19 +145,24 @@ function lamp(k: Kit, bag: Bag) {
   let n = 0, told = false, glow = 0;
   const tag = priceTag(() => VARIANTS[n].price); tag.position.set(x + .62, .95, z + .3); tag.rotation.z = -.08; k.group.add(tag);
   const settle = new Settle();
-  k.mechs.push({ id: 'lamp', reach: 1.7, x: x - .85, at: V(x, 2.2), label: 'Turn the wheel', use: async (g: Game) => {
-    n = (n + 1) % 3; t.kick();
+  // A rusher who walks past without pressing still gets it: the moment its prompt closes unpressed, the wheel turns by
+  // itself and the lamp follows him into the bag (quietly: no burst; the surprise box stays the surprise).
+  let used = false;
+  const turn = async (g: Game, auto = false) => {
+    used = true; n = (n + 1) % 3; t.kick();
     const from = wheel.rotation.z;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
     // The lamp turns over like a card in three poses (face, edge, back) and comes round in the next colour.
     const ry = lampM.rotation.y; let swapped = false;
     await g.anims.play(220, kk => { const q = stepped(kk, 12, 220); wheel.rotation.z = from - q * 2.094; lampM.rotation.y = ry + Math.round(q * 2) / 2 * Math.PI; if (q >= .5 && !swapped) { swapped = true; lampM.setColor(VARIANTS[n].c); } });
     lampM.setColor(VARIANTS[n].c); tag.redraw(); settle.kick(); sfx.pop(); glow = 1; tone({ f: 1800, d: .03, type: 'square', v: .08, at: .05 });
-    g.fx.burst(x, 1.6, z + .4, [VARIANTS[n].c, CREAM], 10, .7);
+    if (!auto) g.fx.burst(x, 1.6, z + .4, [VARIANTS[n].c, CREAM], 10, .7);
     void bag.add(g, mini(VARIANTS[n].c, 'lamp', .2, .24), V(x, 1.4, z + .3));
     if (!told) { told = true; k.tell(g, 'lamp', 'Just looking. Fine, I’ll take one.', V(x, 2.7)); }
-  } });
-  k.parts.push({ tabs: [{ tab: t, x }], update: dt => {
+  };
+  k.mechs.push({ id: 'lamp', reach: 1.7, x: x - .85, at: V(x, 2.2), label: 'Turn the wheel', use: (g: Game) => turn(g) });
+  k.parts.push({ tabs: [{ tab: t, x }], update: (dt, g) => {
+    if (!used && !g.busy && g.hero.body.x >= x - .85 + 1.75) void turn(g, true);
     const s = settle.step(dt); lampM.scale.set(1 + s * .08, Math.max(.3, lampM.scale.y + (1 - lampM.scale.y) * Math.min(1, dt * 12)) + s * .1, 1 + s * .08);
     glow = Math.max(.25, glow - dt * .8); lampM.light(glow * 1.6);
   } });

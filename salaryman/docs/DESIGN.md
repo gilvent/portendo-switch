@@ -518,3 +518,23 @@ cream pill that runs from the last stop to the next through the ride. Passive: n
 **Rush hour (P2, beat 5 in its smallest form).** On the ride to the terminus six more standees ride along. They ripple
 with the pull, and a thrown hero bumps into them and loses 70% of his speed each time, so an unheld ride ends without a
 crumple. At the terminus they part toward the lit door. Measured: unheld, he no longer crumples on ride 4.
+
+**A rusher's second punch (P2, Fable 5.2 xhigh).** Nothing moved. If he walks past the lamp carousel and its prompt
+closes unpressed, the wheel turns by itself and the lamp follows him into the bag, quietly (no burst), so the surprise
+box stays the surprise. The hole is cut by A or the walk-past, whichever comes first. Measured: a player who only holds
+→ gets 2 of 5 (the lamp, the box), §2.6's floor; a player who presses A at each prompt still gets 5 of 5 and the star.
+Rejected: ticking on approach (the first A after the gate would repeat what he just saw), moving the box to the door
+(a surprise with no baseline, under the arrival tag).
+
+**The undock's dead air (P2).** Removed, not kept as a beat: the lamps going out one by one are already the
+lights-out. The screen leaves the dock with the console (no delay), an empty slot shows the terminus's night instead of
+black, and the card lands 250 ms after the clack as the console overshoots (0.65 s sooner). Under reduced motion it is
+a 300 ms fade out, the clack, and a fade in with the card already on it.
+
+M6 re-checked after the pass, iPhone 13 upright, taps only, sound off: contact side 5.8 s, standing in Blibli 25.4 s
+(24.9 s under reduced motion), no errors. `tests/play.mjs`: Blibli at 24.6 s, a strap held on ride 2.
+`tests/scene.mjs blibli`: 5 of 5 and the star.
+
+**Still open.** A listen by ear on a laptop and a phone (`listen.html`); the passers-by in Moperty and Radjastone use
+the new family but those scenes are otherwise untouched (out of scope); the shop toys' larger moving parts from the art
+plan (a fitting-room concertina, the box's zig-zag spring) are not built.

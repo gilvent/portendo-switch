@@ -1,4 +1,5 @@
 import { Shell } from './shell/console.ts';
+import { reducedMotion } from './core/stage.ts';
 import { startLoop } from './core/loop.ts';
 import { Game } from './game/game.ts';
 import { platform } from './scenes/platform.ts';
@@ -28,7 +29,8 @@ game.listeners.add((e, d) => {
   if (e === 'place' && d === 'car' && !turnNoted) { turnNoted = true; shell.root.classList.add('turn-note'); setTimeout(() => shell.root.classList.remove('turn-note'), 4000); }
   // The gate takes the ticket: it shows its front, turns over to his contact side, and the console comes out with his card.
   if (e === 'tap-out') ticket.take();
-  if (e === 'end') setTimeout(() => { sfx.whoosh(.6, 2400, 400); void shell.undock(() => { ticket.el.hidden = true; sfx.clack(.7); }).then(() => card.show()); }, 400);
+  // The card lands 250 ms after the clack, as the console overshoots: no dead air between the lamps going out and the card.
+  if (e === 'end') setTimeout(() => { sfx.whoosh(.6, 2400, 400); void shell.undock(() => { ticket.el.hidden = true; sfx.clack(.7); setTimeout(() => card.show(), reducedMotion ? 0 : 250); }); }, 400);
 });
 void ticket;
 const params = new URLSearchParams(location.search);

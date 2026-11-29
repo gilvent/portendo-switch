@@ -36,7 +36,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; f
 /* Docking: the console falls into the dock; the screen leaves it and opens out to the window. */
 .shell[data-mode="docking"] .console { transform: translateY(70vh) scale(.6); }
 .shell[data-mode="docking"] .screen, .shell[data-mode="docked"] .screen { transition: left .9s cubic-bezier(.5,0,.2,1), top .9s cubic-bezier(.5,0,.2,1), width .9s cubic-bezier(.5,0,.2,1), height .9s cubic-bezier(.5,0,.2,1), border-radius .9s; }
-.shell[data-mode="docking"] .screen { left: 50% !important; top: 100% !important; width: 0 !important; height: 0 !important; transition-duration: .55s; }
+@media (prefers-reduced-motion: no-preference) { .shell[data-mode="docking"] .screen { left: 50% !important; top: 100% !important; width: 0 !important; height: 0 !important; transition-duration: .55s; } }
+/* Coming out at the end: the screen leaves the dock with the console (no delay), and any slot showing before it seats
+   is the terminus's night, not a hole. */
+.shell.undocking[data-mode="handheld"] .screen { transition-delay: 0s !important; }
+.shell.undocking .slot { background: #0a1022; }
 .shell[data-mode="docked"] .screen { border-radius: 0; }
 .shell[data-mode="docked"] .console { transform: translateY(80vh) scale(.5); opacity: 0; pointer-events: none; }
 .shell[data-mode="docked"] .dock-led { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
