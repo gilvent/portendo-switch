@@ -498,3 +498,23 @@ terminus. Idle strap rings are cream; they turn coral only in the hold window.
 
 M6 re-checked on an iPhone 13 upright, taps only, sound off: contact side 5.5 s, standing in Blibli 24.4 s (24.7 s
 under reduced motion), no errors. `tests/scene.mjs blibli`: 5 of 5 and the star. `tests/play.mjs`: Blibli at 24.1 s.
+
+### Pass 8: the rest of M5, and two P2 beats
+
+From a Fable 5.2 (xhigh) art plan ranked by design value per hour. The hero keeps his look (the owner's call).
+
+| Item | Job | What it is now |
+|---|---|---|
+| The ticket's birth | Sensation at second 7 of the hurry path | It feeds out of the gate's reader on its side, coral stub first, a quarter per 83 ms step with the printer's chatter, then lifts and turns flat to be read; the tab he pressed comes out as its stub |
+| The hero's finish | The family's template | Three blacks in the jacket (lapels and the near sleeve paler, the hem darker), the tee's hem a step greyer, three paler slivers in the crop, a two-step fade behind, the near ear, a highlight in each eye. No outline, nothing about his face or shape changed |
+| People | Challenge: they are the strap's tell, its reward and the crumple's audience | One family (`src/game/people.ts`): one 0.52 m head on three builds (short 1.15 m, average 1.32, big 1.42; nobody reaches his 1.5), detail in tones of each shirt, four cuts of hair, faces in the guide's style. Five temperaments; the moment picks the face: in the hold window the standees set their jaw, raise an arm and hang from their rings; after a held ride the cheerful and the keen wave; after a crumple everyone but the sleeper turns to look. The platform's sleeper is one of them, a newspaper open on his lap. No warm reds or oranges in the crowd |
+| The car as relief | Sensation: the first full-bleed picture after the dock | Window frames 0.10 m proud with sills (no glass), seats as a kickboard, four cushions and four backs leaned 8° with end panels, a door portal with a dark window and a rubber edge on each leaf, an ad cove leaning out 12° on a ledge, the posters' marks as cut shapes (a bag, a house, a stone). Idle strap rings are cream; tunnel lamps at window height |
+| The shop's toys | Discovery: each toy shows two faces | `fold()`: a box whose faces are tones of its colour, turned to the camera (the lamp's pedestal 20°, the cans' table 15°, the register and the greeter's stand). The lamp turns over like a card in three poses and comes round in the next colour; the till's receipt is fed up out of the register; the till has its own reader tab; the scanner's beam is mint, the toy's orange is ochre, the bell six-sided paper |
+| Platform and terminus | Readability of the first and last shots | The sign's underline is ink, its trade line larger; the stairs nobody could see are gone. The terminus doorway stands proud: a frame, a step and the leaf ajar in the warm light |
+
+**Strip map (P2).** Over the car doors, under the next-stop sign: the line as four dots, the next stop lit in amber, a
+cream pill that runs from the last stop to the next through the ride. Passive: no input, no choice.
+
+**Rush hour (P2, beat 5 in its smallest form).** On the ride to the terminus six more standees ride along. They ripple
+with the pull, and a thrown hero bumps into them and loses 70% of his speed each time, so an unheld ride ends without a
+crumple. At the terminus they part toward the lit door. Measured: unheld, he no longer crumples on ride 4.

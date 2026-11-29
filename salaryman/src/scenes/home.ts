@@ -54,6 +54,10 @@ export function home(): Place {
   group.add(box(2.2, 3.2, .3, '#3a2f2a', 8.6, 0, -1.9));
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.4, .32), basic('#ffb469')); door.position.set(8.6, 1.2, -1.9); group.add(door);
   const out = new THREE.PointLight('#ffa552', 26, 12, 1.6); out.position.set(7.6, 1.5, .3); group.add(out);
+  // The doorway stands proud of the wall: a frame, a step, and the leaf left ajar for him (the tap-out shot holds it).
+  group.add(box(.12, 2.55, .42, '#5a4a40', 7.9, 0, -1.78), box(.12, 2.55, .42, '#5a4a40', 9.3, 0, -1.78), box(1.52, .14, .42, '#5a4a40', 8.6, 2.42, -1.78), box(1.6, .12, .6, '#6d5d52', 8.6, 0, -1.55));
+  const hinge = new THREE.Group(); hinge.position.set(7.97, .12, -1.6); hinge.rotation.y = -1.05; group.add(hinge);
+  hinge.add(box(.62, 2.28, .05, '#7a5a42', .31, 0, 0), box(.05, .05, .08, '#d9c38a', .54, 1.05, .04));
   // The morning's bench: the sleeper has gone home and left his newspaper.
   group.add(box(1.8, .45, .5, '#2f6f9f', -1.6, 0, -1.3));
   const paper = card(.5, .36, g2 => { g2.fillStyle = '#f4f1e8'; g2.fillRect(0, 0, 200, 200); }, { rim: .01 }); paper.position.set(-1.7, .46, -1.25); paper.rotation.x = -1.2; group.add(paper);

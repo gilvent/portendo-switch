@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { input } from '../core/input.ts';
-import { person, type Look } from '../game/people.ts';
+import { CROWD, person, type Look } from '../game/people.ts';
 import { box, card, label, rrect } from '../game/paper.ts';
 import { clamp, Spring } from '../core/math.ts';
 import { bed, buzz, noise } from '../core/audio.ts';
@@ -73,6 +73,24 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
     label(g, signText.name, Wd / 2, Ht * .68, Ht * .4, signText.color === '#35b58a' ? '#7fe0b4' : '#ffd27a', 'center', 700);
   }, { rim: .02 });
   sign.position.set(0, 2.76, backZ + .12); group.add(sign);
+  // The strip map over the doors (pass 7; it replaces the cut express slider): where the train is on the line, at a
+  // glance, with no input and no choice. A cream pill runs between the dots; the next stop is lit in amber.
+  let map = { from: -1, to: 0, k: 0 }, mapKey = '';
+  const MAPX = [.2, .4, .6, .8], short = (i: number) => LINE[i].name.replace('.com', '');
+  const strip = card(1.9, .31, (g, Wd, Ht) => {
+    rrect(g, 0, 0, Wd, Ht, 8, '#1d2026');
+    const y = Ht * .36, xAt = (i: number) => (i < 0 ? .05 : MAPX[i]) * Wd;
+    g.fillStyle = '#35b58a'; g.fillRect(Wd * .05, y - Ht * .05, Wd * .78, Ht * .1);
+    MAPX.forEach((_, i) => {
+      const next = i === map.to; g.fillStyle = next ? '#ffd27a' : '#fffaf0'; g.beginPath(); g.arc(xAt(i), y, Ht * (next ? .14 : .1), 0, 7); g.fill();
+      label(g, short(i), xAt(i), Ht * .76, Ht * .3, next ? '#ffd27a' : '#9aa3ad', 'center', 600);
+    });
+    const px = xAt(map.from) + (xAt(map.to) - xAt(map.from)) * map.k;
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(px - Ht * .3, y - Ht * .15, Ht * .6, Ht * .3, Ht * .15); g.fill();
+  }, { rim: .015 });
+  strip.position.set(0, 2.44, backZ + .13); group.add(strip);
+  const setMap = (from: number, to: number, k: number) => { const key = `${from}/${to}/${Math.round(k * 16)}`; if (key !== mapKey) { mapKey = key; map = { from, to, k: Math.round(k * 16) / 16 }; strip.redraw(); } };
+  let rideFrom = -1;
   const setSign = (top: string, i: number) => { const s = LINE[i]; if (signText.top !== top || signText.name !== s.name) { signText = { top, name: s.name, color: s.color }; sign.redraw(); } };
   // The ad panel over the left seats: on the first ride it says hello, a line at a time.
   let ad = 0;
@@ -168,7 +186,11 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
     const lift = Math.max(0, R.railY - R.strapL - b.sh - b.arm);
     return { c, x, hold: 0, cheer: 0, lift };
   });
-  const everyone = () => [...folk.map(f => f.c), ...standees.map(s => s.c)];
+  const rush = [-6.1, -4.6, -2.6, 2.4, 3.9, 6.2].map((x, i) => {
+    const c = person({ ...CROWD[(i + 3) % CROWD.length] }); c.position.set(x, 0, .02); c.visible = false; group.add(c);
+    return { c, x, jolt: new Spring(0, 120, 7), push: 0, cool: 0 };
+  });
+  const everyone = () => [...folk.map(f => f.c), ...standees.map(s => s.c), ...rush.filter(r => r.c.visible).map(r => r.c)];
   // The sim.
   const sim = { phase: 'stand' as Phase, t: 0, v: 0, a: 0, at: 0, dist: 0, stopAt: 0, express: false };
   const rumble = bed(420, .7, 'train:rumble');
@@ -193,6 +215,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       souvenirs.forEach(sv => { const was = sv.m.visible; sv.m.visible = sv.id === 'blibli' ? g.save.parcels.includes('blibli') : visited.includes(sv.id as never); if (sv.m.visible && !was && sv.id === 'blibli') sv.hop = 0; });
       // Boarding (from the platform or a station): the doors shut behind him and the train pulls away at once.
       sim.at = from === 'platform' ? 0 : g.save.next; setSign('Next stop', sim.at);
+      rideFrom = from === 'platform' ? -1 : (sim.at + LINE.length - 1) % LINE.length; if (rideFrom === LINE.length - 1) rideFrom = -1;
       // Outside stands the stop he is leaving (none, from the morning platform); the next one is dressed on the way.
       crestHidden = from === 'platform'; setStation(from === 'platform' ? sim.at : (sim.at + LINE.length - 1) % LINE.length);
       sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; else if (g.save.holds === 0) sim.t = -.6; held = false; clapped = false; crumpled = false;
@@ -295,6 +318,25 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       // His head knocks a strap when he jumps under it.
       if (!hold && g.time > quietStraps && g.hero.body.vy > 2 && g.hero.body.y > .5) for (const s of straps) if (Math.abs(s.x - g.hero.body.x) < .4 && Math.abs(s.w) < 2) { s.w += 4 * (Math.random() < .5 ? 1 : -1); sfx.bonk(.2); }
       // Passengers jolt with the train; standees grab straps half a second before the pull.
+      // The strip map: the pill runs from the stop he left to the next one through the ride.
+      { const ph2 = sim.phase; const k = ph2 === 'accel' ? .15 * sim.t / R.accel : ph2 === 'cruise' ? .15 + .6 * Math.min(1, sim.t / R.cruise) : ph2 === 'warn' ? .75 + .1 * Math.min(1, sim.t / R.chime) : ph2 === 'brake' ? .85 + .15 * Math.min(1, sim.t / 1.4) : 0;
+        if (ph2 === 'stand') setMap(sim.at, sim.at, 0); else setMap(rideFrom, sim.at, k); }
+      // Rush hour, the last ride home: six more standees ripple with the pull and cushion a throw; at the terminus they
+      // part toward the lit door.
+      const rushOn = LINE[sim.at].id === 'home';
+      for (const r of rush) {
+        if (r.c.visible !== rushOn) r.c.visible = rushOn;
+        if (!rushOn) continue;
+        r.jolt.kick(-sim.a * dt * 2); r.c.rotation.z = reducedMotion ? clamp(-sim.a * .03, -.1, .1) : r.jolt.step(0, dt) * .14;
+        r.cool = Math.max(0, r.cool - dt);
+        const hb = g.hero.body, dx = hb.x - r.x - r.push;
+        if (!g.hero.hang && r.cool <= 0 && Math.abs(dx) < .45 && Math.abs(hb.vx) > 1 && Math.sign(hb.vx) !== Math.sign(dx)) {
+          r.cool = .35; hb.vx *= .3; r.push += Math.sign(hb.vx) * .25; r.jolt.kick(Math.sign(hb.vx) * 4); sfx.bonk(.15); r.c.moment('oops', .9, hb.x);
+        }
+        const part = sim.phase === 'stand' ? Math.sign(r.x) * .7 : 0;
+        r.push += (part - r.push) * Math.min(1, dt * (sim.phase === 'stand' ? 3 : 1.5));
+        r.c.position.x = r.x + r.push;
+      }
       for (const f of folk) { f.jolt.kick(-sim.a * dt * 2.5); f.c.rotation.z = reducedMotion ? clamp(-sim.a * .03, -.1, .1) : f.jolt.step(0, dt) * .12; }
       const win = holdWindow();
       if (win && !wasWin) { for (const s of straps) s.w += (Math.random() - .5) * 1.2; }
