@@ -14,22 +14,23 @@ import type { Game } from '../game/game.ts';
 // The place is the theme (homes for sale and for rent around his hometown), never the product's features.
 const INDIGO = '#3f51b5', CRIMSON = '#b3263a', MINT = '#35b58a', CREAM = '#fffaf0', INK = '#23262b', BRASS = '#d9a441';
 const V = (x: number, y: number, z = -1) => new THREE.Vector3(x, y, z);
-export const MOPERTY = { width: 31, agent: 1.6, plate: 2.6, post: 5.0, no3: 10.8, lot: 16.4, no7: 21.8, lamp: 25, small: [7.2, 8.9, 13.6, 19.2, 24.2, 27] };
+export const MOPERTY = { width: 31, agent: 1.6, plate: 2.6, post: 5.0, no3: 10.8, lot: 16.4, no7: 21.8, lamp: 25, small: [7.2, 8.3, 13.6, 18.8, 24.2, 27] };
 type Kind = 'sale' | 'rent';
 const PRICE: Record<Kind, string> = { sale: 'Rp 850jt', rent: 'Rp 3jt/bln' };
 
 // A board out front: FOR SALE (crimson) or FOR RENT (mint), a price in rupiah; once taken, a cream strip slaps across
 // it: SOLD or RENTED (with his silhouette when the house is his).
-function board(kind: Kind) {
+function board(kind: Kind, w = 1.15, h = .72) {
   const st = { kind, strip: '' as '' | 'SOLD' | 'RENTED', his: false };
-  const c = card(.9, .56, (g, W, H) => {
+  const c = card(w, h, (g, W, H) => {
     rrect(g, 0, 0, W, H, 6, CREAM); g.fillStyle = st.kind === 'sale' ? CRIMSON : MINT; g.fillRect(0, 0, W, H * .3);
     label(g, st.kind === 'sale' ? 'FOR SALE' : 'FOR RENT', W / 2, H * .16, H * .2, CREAM, 'center', 700);
     label(g, PRICE[st.kind], W / 2, H * .62, H * .26, INK, 'center', 700);
     if (st.strip) {
-      g.save(); g.translate(W / 2, H * .55); g.rotate(-.32); g.fillStyle = '#f6e9c9'; g.fillRect(-W * .62, -H * .17, W * 1.24, H * .34);
-      label(g, st.strip, st.his ? -W * .08 : 0, 0, H * .24, INK, 'center', 700);
-      if (st.his) { g.fillStyle = INK; g.beginPath(); g.arc(W * .3, H * .03, H * .09, 0, 7); g.fill(); for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(W * (.24 + j * .04), -H * .03); g.lineTo(W * (.26 + j * .04), -H * .13); g.lineTo(W * (.28 + j * .04), -H * .03); g.fill(); } }
+      // Taken: a yellow strip with ink letters; his own strip is indigo, with his spiky head on it.
+      g.save(); g.translate(W / 2, H * .55); g.rotate(-.3); g.fillStyle = st.his ? INDIGO : '#f2c230'; g.fillRect(-W * .62, -H * .21, W * 1.24, H * .42);
+      label(g, st.strip, st.his ? -W * .1 : 0, 0, H * .34, st.his ? CREAM : INK, 'center', 700);
+      if (st.his) { const hx = W * .32, r = H * .1; g.fillStyle = '#f4c9a3'; g.beginPath(); g.arc(hx, H * .02, r, 0, 7); g.fill(); g.fillStyle = '#16181c'; g.beginPath(); g.moveTo(hx - r * 1.1, -H * .01); for (const [px, py] of [[-.8, -1.6], [-.35, -1.1], [0, -1.9], [.35, -1.1], [.8, -1.7], [1.1, -.1]]) g.lineTo(hx + px * r, H * .02 + py * r); g.closePath(); g.fill(); }
       g.restore();
     }
   }, { rim: .02 });
@@ -48,13 +49,13 @@ const knock = () => { [0, .12].forEach(at => { noise({ d: .05, f: 420, q: 1.2, v
 // A small house on the back row: a folded body, a pyramid roof, a window that can light, a board on a post. It lies
 // flat and stands up when he comes within 7 m (one note each); the listing wheel folds the ones it does not show.
 type Small = { g: THREE.Group; kind: Kind; b: ReturnType<typeof board>; win: THREE.MeshStandardMaterial; up: number; want: number; hop: number; x: number };
-function smallHouse(k: Kit, x: number, kind: Kind, color: string, roof: string, j: number): Small {
+function smallHouse(k: Kit, x: number, kind: Kind, color: string, roof: string, j: number, bx = .8): Small {
   const g = new THREE.Group(); g.position.set(x, 0, -2.5); g.rotation.y = (j % 2 ? 1 : -1) * .26; k.group.add(g);
   g.add(fold(1.5, 1.3, 1.1, color, 0, 0, 0));
   const r = new THREE.Mesh(new THREE.CylinderGeometry(.01, 1.05, .75, 4, 1), mat(roof, { flatShading: true })); r.rotation.y = Math.PI / 4; r.scale.set(1.05, 1, .78); r.position.y = 1.67; r.castShadow = true; g.add(r);
   const win = new THREE.MeshStandardMaterial({ color: '#fdf3d0', emissive: '#000' });
   const w = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .03), win); w.position.set(-.35, .85, .56); g.add(w, box(.32, .6, .03, '#7a5a3a', .3, 0, .56));
-  const b = board(kind); b.c.position.set(.75, .62, 1.05); g.add(b.c, box(.04, .66, .04, '#8a6b4a', .75, 0, 1.05));
+  const b = board(kind); b.c.position.set(bx, .62, 1.05); g.add(b.c, box(.04, .66, .04, '#8a6b4a', bx, 0, 1.05));
   g.rotation.x = -Math.PI / 2 * .96;
   return { g, kind, b, win, up: 0, want: 0, hop: 0, x };
 }
@@ -68,9 +69,10 @@ export function moperty(i: number) {
     const plate = card(1.6, .42, (g, W, H) => { rrect(g, 0, 0, W, H, 6, '#2f7d55'); label(g, 'Jl. Moperty', W / 2, H / 2, H * .5, CREAM, 'center', 700); }, { rim: .02 });
     plate.position.set(M.plate, 2.6, -1.6); k.group.add(plate, box(.06, 2.6, .06, '#5c6168', M.plate - .75, 0, -1.65));
     const kinds: Kind[] = ['sale', 'rent', 'sale', 'rent', 'sale', 'rent'];
-    const smalls = M.small.map((x, j) => smallHouse(k, x, kinds[j], ['#f4e1c1', '#d8e8d0', '#f2d0c4', '#d4dcef', '#efe3b0', '#e3d3ea'][j], ['#a0522d', '#3f7a5b', '#8f3b2b', '#35577f', '#8f6b3f', '#5a4a6a'][j], j));
+    const smalls = M.small.map((x, j) => smallHouse(k, x, kinds[j], ['#f4e1c1', '#d8e8d0', '#f2d0c4', '#d4dcef', '#efe3b0', '#e3d3ea'][j], ['#a0522d', '#3f7a5b', '#8f3b2b', '#35577f', '#8f6b3f', '#5a4a6a'][j], j, j === 1 ? -.75 : .8));
     const mode = { m: 0 as 0 | 1 | 2 };  // 0 all, 1 rent, 2 sale
-    const agent = makeAgent(k);
+    const agent = makeAgent(k); agentRef = agent;
+    dressing(k);
     listingPost(k, smalls, mode);
     const lot = emptyLot(k, agent);
     houseNo3(k);
@@ -78,10 +80,12 @@ export function moperty(i: number) {
     streetLamp(k, tag, smalls, lot);
     // The street: houses stand up as he comes near (and the wheel's folds and hops), birds now and then, a far tok-tok.
     let chirp = 3, tok = 6;
-    k.parts.push({ update: (dt, g) => {
+    // The first frame shows a street: the two nearest houses stand up as he steps off.
+    k.parts.push({ enter: () => { [400, 650].forEach((ms, j) => setTimeout(() => { smalls[j].want = 1; tone({ f: 520 + smalls[j].x * 18, d: .07, type: 'sine', v: .1 }); }, ms)); }, update: (dt, g) => {
       for (const s of smalls) {
-        if (s.want === 0 && Math.abs(g.hero.body.x - s.x) < 7 && s.up < .01 && !s.b.st.strip) { s.want = 1; tone({ f: 520 + s.x * 18, d: .07, type: 'sine', v: .1 }); }
-        s.up += (s.want - s.up) * Math.min(1, dt * 9);
+        const shown = mode.m === 0 || (mode.m === 1 ? s.kind === 'rent' : s.kind === 'sale');
+        if (s.want === 0 && shown && Math.abs(g.hero.body.x - s.x) < 7 && s.up < .01 && !s.b.st.strip) { s.want = 1; tone({ f: 520 + s.x * 18, d: .07, type: 'sine', v: .1 }); }
+        s.up += (s.want - s.up) * Math.min(1, dt * 9); if (Math.abs(s.want - s.up) < .02) s.up = s.want;
         const k2 = stepped(Math.min(1, s.up), 12, 220);
         s.g.rotation.x = -Math.PI / 2 * .96 * (1 - k2);
         s.hop = Math.max(0, s.hop - dt * 3); s.g.position.y = Math.sin(Math.min(1, s.hop) * Math.PI) * .25;
@@ -92,13 +96,38 @@ export function moperty(i: number) {
   }, { x: M.lamp, y: 2.1, obj: tag });
 }
 
+// Unmarked: what makes it his hometown rather than a listings page. Low rendered walls with gate posts and potted
+// plants between the houses, washing on a line, a scooter parked by the post.
+function dressing(k: Kit) {
+  const wall = (x0: number, x1: number, z = -1.95) => {
+    k.group.add(fold(x1 - x0, .45, .22, '#d9cfbd', (x0 + x1) / 2, 0, z), box(x1 - x0 + .04, .05, .26, '#c4b9a5', (x0 + x1) / 2, .45, z));
+    for (const gx of [x0, x1]) {
+      k.group.add(fold(.24, .72, .24, '#c4b9a5', gx, 0, z));
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(.11, .08, .16, 6), mat('#b06a3a', { flatShading: true })); pot.position.set(gx, .8, z); pot.castShadow = true;
+      const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 0), mat('#4f8a4f', { flatShading: true })); leaf.position.set(gx, 1.0, z); leaf.castShadow = true; k.group.add(pot, leaf);
+    }
+  };
+  wall(5.6, 6.6); wall(14.6, 15.3); wall(19.9, 20.4, -2.05); wall(25.8, 26.4);
+  // Washing on a line between the houses behind No. 3.
+  const lx0 = 12.2, lx1 = 14.9, ly = 2.35, lz = -2.3;
+  k.group.add(box(.04, ly, .04, '#8a6b4a', lx0, 0, lz), box(.04, ly, .04, '#8a6b4a', lx1, 0, lz), box(lx1 - lx0, .01, .01, '#d9cdb6', (lx0 + lx1) / 2, ly - .02, lz));
+  [['#5a6aa8', .5, .42], ['#f2c230', .34, .3], ['#fffaf0', .44, .52], ['#3f7a5b', .3, .36]].forEach(([c, w, h], j) => {
+    const cl = card(w as number, h as number, (g, W, H) => { g.fillStyle = c as string; g.fillRect(0, 0, W, H); g.fillStyle = '#0002'; g.fillRect(0, 0, W, H * .12); }, { rim: .008 });
+    cl.position.set(lx0 + .45 + j * .6, ly - .03 - (h as number), lz); k.group.add(cl);
+  });
+  // A scooter parked by the post.
+  const sc = new THREE.Group(); sc.position.set(6.6, 0, -1.15); sc.rotation.y = -.4; k.group.add(sc);
+  sc.add(fold(.9, .2, .28, '#7d8a96', 0, .2, 0), fold(.38, .32, .26, '#3f7a5b', -.22, .4, 0), box(.05, .55, .05, '#5c6168', .4, .3, 0), box(.32, .04, .04, '#5c6168', .4, .85, 0));
+  for (const wx of [-.36, .36]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .08, 8), mat(INK, { flatShading: true })); w.rotation.x = Math.PI / 2; w.position.set(wx, .17, 0); sc.add(w); }
+}
+
 // The agent: short, keen, an indigo shirt, keys on her belt. She bows at the start of the street, then runs the back
 // lane ahead of him to the next house, keys jingling, and waits there.
 function makeAgent(k: Kit) {
   const a = person({ shirt: INDIGO, build: 'short', temper: 'keen', hairdo: 1 }) as Folk; a.position.set(MOPERTY.agent, 0, -1.05); k.group.add(a);
   const keys = new THREE.Group(); keys.position.set(.18, .42, .03); a.add(keys);
   for (let j = 0; j < 3; j++) { const kk = box(.03, .1, .01, BRASS, (j - 1) * .035, -.06, 0); kk.rotation.z = (j - 1) * .3; keys.add(kk); }
-  const posts = [MOPERTY.agent, 6.4, 12.4, 17.9, 23.1];
+  const posts = [MOPERTY.agent, 6.4, 13.2, 18.6, 24.3];
   let at = 0, run = -1, from = 0;
   const go = (n: number) => { if (n <= at || n >= posts.length) return; at = n; from = a.position.x; run = 0; jingle(4); };
   k.parts.push({ enter: g => { a.position.x = posts[0]; at = 0; run = -1; setTimeout(() => { a.rotation.x = .25; setTimeout(() => (a.rotation.x = 0), 300); void g; }, 600); }, update: (dt, g) => {
@@ -113,7 +142,9 @@ function makeAgent(k: Kit) {
       if (t >= 1) { run = -1; a.position.y = 0; a.scale.x = 1; keys.rotation.z = 0; }
     }
   } });
-  return { a, keys, hold(on: boolean) { a.armUp(on); }, cheer() { a.moment('cheer', 1.5); jingle(4); }, hop() { a.position.y = .25; setTimeout(() => (a.position.y = 0), 160); } };
+  // When a strip slaps a board she hops toward it, then points on to the next house for 0.8 s.
+  const react = () => { a.position.y = .2; a.scale.x = -1; setTimeout(() => { a.position.y = 0; a.scale.x = 1; a.armUp(true); jingle(3); }, 200); setTimeout(() => a.armUp(false), 1000); };
+  return { a, keys, react, hold(on: boolean) { a.armUp(on); }, cheer() { a.moment('cheer', 1.5); jingle(4); }, hop() { a.position.y = .25; setTimeout(() => (a.position.y = 0), 160); } };
 }
 type Agent = ReturnType<typeof makeAgent>;
 
@@ -121,9 +152,9 @@ type Agent = ReturnType<typeof makeAgent>;
 // street: every board flips, the houses that are not shown fold flat, the shown ones hop. A walk-past turns it once.
 function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
   const x = MOPERTY.post, mx = x - .85, z = -1.25, MODES = ['ALL HOMES', 'FOR RENT', 'FOR SALE'];
-  k.group.add(box(.1, 2.2, .1, '#6b5a44', x, 0, z));
+  k.group.add(box(.1, 2.7, .1, '#6b5a44', x, 0, z));
   const sign = card(1.25, .45, (g, W, H) => { rrect(g, 0, 0, W, H, 6, mode.m === 2 ? CRIMSON : mode.m === 1 ? MINT : INDIGO); label(g, MODES[mode.m], W / 2, H / 2, H * .42, CREAM, 'center', 700); }, { rim: .02 });
-  const sp = new THREE.Group(); sp.position.set(x, 1.7, z + .07); sign.position.x = -.62; sp.add(sign); k.group.add(sp);
+  const sp = new THREE.Group(); sp.position.set(x, 2.45, z + .07); sign.position.x = -.62; sp.add(sign); k.group.add(sp);
   const wheel = new THREE.Group(); wheel.position.set(x, 1.12, z + .08); k.group.add(wheel);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .05, 8), mat('#d7dbe0', { flatShading: true })); disc.rotation.x = Math.PI / 2; wheel.add(disc);
   [INDIGO, MINT, CRIMSON].forEach((c, n) => { const d = new THREE.Mesh(new THREE.CircleGeometry(.06, 10), mat(c)); d.position.set(Math.sin(n * 2.094) * .16, Math.cos(n * 2.094) * .16, .03); wheel.add(d); });
@@ -136,10 +167,10 @@ function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
     await g.anims.play(220, kk => { const q = stepped(kk, 12, 220); wheel.rotation.z = w0 - q * 2.094; sp.rotation.y = ry + Math.round(q * 2) / 2 * Math.PI; if (q >= .5 && !swapped) { swapped = true; sign.redraw(); } });
     sp.rotation.y = 0; sign.redraw(); sfx.pop();
     // The first time by hand, the camera stands back so the ripple is seen down the street.
-    if (!auto && !told) k.view = { x: 13, dist: 24, until: g.time + 1.6 };
+    if (!auto && !told) k.view = { x: g.hero.body.x + g.stage.halfWidth(22) - 1.5, dist: 22, until: g.time + 2.2 };
     const show = (s: Small) => mode.m === 0 || (mode.m === 1 ? s.kind === 'rent' : s.kind === 'sale');
     for (const s of smalls) {
-      void g.anims.wait(Math.max(0, s.x - x) / 14 * 1000).then(() => {
+      void g.anims.wait(Math.max(0, s.x - x) / 10 * 1000).then(() => {
         s.b.c.rotation.y = Math.PI / 2; setTimeout(() => (s.b.c.rotation.y = 0), 83);
         tone({ f: 600 + s.x * 22, d: .06, type: 'sine', v: .1 });
         if (s.b.st.strip) return;
@@ -149,7 +180,7 @@ function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
     if (!told) { told = true; k.tell(g, 'listing', 'Sale or rent. My salary says rent.', V(x, 2.8)); }
     busy = false;
   };
-  k.mechs.push({ id: 'listing', x: mx, reach: 1.7, at: V(x, 2.55), label: () => `Show: ${['for rent', 'for sale', 'all homes'][mode.m]}`, on: () => !busy, use: g => turn(g) });
+  k.mechs.push({ id: 'listing', x: mx, reach: 1.7, at: V(x, 3.05), label: () => `Show: ${['for rent', 'for sale', 'all homes'][mode.m]}`, on: () => !busy, use: g => turn(g) });
   const settle = new Settle();
   k.parts.push({ tabs: [{ tab: t, x }], update: (dt, g) => {
     if (!used && !g.busy && g.hero.body.x >= mx + 1.75) void turn(g, true);
@@ -160,6 +191,7 @@ function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
 // 2. No. 3 (flap): he steps in to look round; four shutters flap open in turn with his head in each; at the upstairs
 // window a SOLD strip slaps the board and a family hops in with their boxes; he is bundled out and their faces take
 // the windows. After that, A knocks: a different neighbour each time.
+let agentRef: Agent | null = null;
 function houseNo3(k: Kit) {
   const x = MOPERTY.no3, z = -1.9, W = 2.6, H = 2.3;
   const g0 = new THREE.Group(); g0.position.set(x, 0, z); g0.rotation.y = -.18; k.group.add(g0);
@@ -176,7 +208,7 @@ function houseNo3(k: Kit) {
   });
   const b = board('sale'); b.c.position.set(x + 1.65, .6, z + 1); k.group.add(b.c, box(.04, .64, .04, '#8a6b4a', x + 1.65, 0, z + 1));
   // His head in a window: a stand-in card (his spiky crop and set brows).
-  const headCard = () => card(.36, .36, (g, Wp) => { const s = Wp / 36; g.fillStyle = '#f4c9a3'; g.beginPath(); g.arc(18 * s, 21 * s, 12 * s, 0, 7); g.fill(); g.fillStyle = '#16181c'; g.beginPath(); g.moveTo(5 * s, 18 * s); for (const [px, py] of [[8, 5], [13, 10], [18, 2], [23, 10], [28, 4], [31, 18]]) g.lineTo(px * s, py * s); g.closePath(); g.fill(); g.fillRect(20 * s, 17 * s, 5 * s, 1.6 * s); g.beginPath(); g.arc(22 * s, 21 * s, 1.4 * s, 0, 7); g.fill(); }, { rim: .01 });
+  const headCard = () => card(.46, .46, (g, Wp) => { const s = Wp / 36; g.fillStyle = '#f4c9a3'; g.beginPath(); g.arc(18 * s, 21 * s, 12 * s, 0, 7); g.fill(); g.fillStyle = '#16181c'; g.beginPath(); g.moveTo(5 * s, 18 * s); for (const [px, py] of [[8, 5], [13, 10], [18, 2], [23, 10], [28, 4], [31, 18]]) g.lineTo(px * s, py * s); g.closePath(); g.fill(); g.fillRect(20 * s, 17 * s, 5 * s, 1.6 * s); g.beginPath(); g.arc(22 * s, 21 * s, 1.4 * s, 0, 7); g.fill(); }, { rim: .01 });
   const family = [{ shirt: '#4a5a6a', build: 'big' as const, temper: 'cool' as const }, { shirt: '#7b4b8f', temper: 'cheerful' as const, hairdo: 1 as const }, { shirt: '#6d8b3a', build: 'short' as const, temper: 'sleepy' as const, hairdo: 2 as const }];
   const folks = family.map(l => { const p = person(l); p.visible = false; k.group.add(p); return p; });
   const boxes = folks.map((_, j) => { const bx = box(.3, .24, .24, '#c9a36b', 0, 0, 0); bx.visible = false; k.group.add(bx); return { bx, j }; });
@@ -194,8 +226,8 @@ function houseNo3(k: Kit) {
     state = 'busy'; t.kick(); const h = g.hero;
     knock(); await swing(g, doorPiv, -1.6, 170);
     g.punch(k.id, 'no3');
-    h.frozen = true; h.group.visible = false;
-    const head = headCard(); head.position.set(-.18, -.16, .01);
+    h.frozen = true; h.group.visible = false; h.shadowMesh.visible = false;
+    const head = headCard(); head.position.set(-.23, -.2, .01);
     for (let j = 0; j < 4; j++) {
       const w = wins[j]; w.face.add(head); w.face.visible = true;
       await swing(g, w.sh, -1.7, 170); knock(); tone({ f: 523 * Math.pow(1.122, j * 2), d: .1, type: 'sine', v: .14 });
@@ -203,7 +235,7 @@ function houseNo3(k: Kit) {
       if (j < 3) w.face.visible = false;
     }
     // Upstairs: someone else got it.
-    slap(g, b, 'SOLD'); g.stage.shake(.15);
+    slap(g, b, 'SOLD'); g.stage.shake(.15); agentRef?.react();
     folks.forEach((p, j) => { p.visible = true; p.position.set(x + 4.5 + j * .9, 0, -.95); p.setFace('smile'); boxes[j].bx.visible = true; });
     await g.anims.play(reducedMotion ? 600 : 700, kk => {
       folks.forEach((p, j) => { const tx = x + .1 + j * .3; p.position.x = x + 4.5 + j * .9 + (tx - (x + 4.5 + j * .9)) * kk; p.position.y = reducedMotion ? 0 : Math.abs(Math.sin(kk * Math.PI * 4 + j)) * .15; p.scale.x = -1; boxes[j].bx.position.set(p.position.x + .05, p.position.y + .55, -.85); });
@@ -211,7 +243,7 @@ function houseNo3(k: Kit) {
     folks.forEach((p, j) => { p.visible = false; boxes[j].bx.visible = false; });
     // He is bundled out with a hop; their faces take the windows.
     wins[3].face.visible = false; wins[3].face.remove(head);
-    h.group.visible = true; h.frozen = false; h.body.x = x - .6; h.hop(4); h.kick(-2.5); sfx.bonk(.3);
+    h.group.visible = true; h.shadowMesh.visible = true; h.frozen = false; h.body.x = x - .6; h.hop(4); h.kick(-2.5); sfx.bonk(.3);
     folks.forEach((p, j) => { const w = wins[j + 1]; const mini = person(family[j]); mini.scale.setScalar(.42); mini.position.set(-.18, -.28, .01); mini.setFace(family[j].temper === 'sleepy' ? 'shut' : 'smile'); w.face.add(mini); w.face.visible = true; void p; });
     await swing(g, doorPiv, 0, 170); await swing(g, wins[0].sh, 0, 170);
     setTimeout(() => g.say('Sold? I’m still upstairs.'), 300);
@@ -256,22 +288,24 @@ function emptyLot(k: Kit, agent: Agent) {
     b.c.visible = true; b.set({ strip: '', kind: n % 2 ? 'rent' : 'sale' });
     if (Math.abs(g.hero.body.x - x) < 2.4) g.hero.hop(3);
     agent.hop();
+    // Taken before he can blink: the strip slaps 0.5 s after it stands, then his line; the truck is the aftermath.
+    await g.anims.wait(500);
+    slap(g, b, n % 2 ? 'RENTED' : 'SOLD'); agent.react(); g.pushUntil = g.time + 1;
     if (!told) { told = true; k.tell(g, 'lot', 'Blink and it’s sold. I blinked.', V(x, 3.2)); }
     // The truck pulls in; three boxes, then the sofa, which bonks the frame twice and goes in on end.
-    await g.anims.wait(400);
+    await g.anims.wait(300);
     truckGone = false; horn2(); truck.visible = true;
-    const tx = x + 3.2;
+    const tx = x + 2.6;
     await g.anims.play(reducedMotion ? 10 : 500, kk => { truck.position.x = tx + (1 - kk) * 12; });
     truck.position.x = tx;
     movers.forEach((m, j) => { m.visible = true; m.position.set(tx - 1.2 - j * .6, 0, -.7); });
     const doorW = new THREE.Vector3(x, .5, z + .6);
     for (const c of cargo) { await arc(g, c, new THREE.Vector3(tx - .6, 1, -.9), doorW, reducedMotion ? 120 : 280); noise({ d: .04, f: 600, q: 1.5, v: .2 }); }
     sofa.visible = true; sofa.rotation.set(0, 0, 0);
-    for (let j = 0; j < 2; j++) { await g.anims.play(180, kk => { sofa.position.set(x + .9 - kk * .5, .55, z + .75); }); sfx.bonk(.3); sofa.position.x = x + .9; }
-    sofa.rotation.z = Math.PI / 2; await g.anims.play(220, kk => { sofa.position.set(x + .5 - kk * .5, .55, z + .75 - kk * .3); }); sofa.visible = false;
+    for (let j = 0; j < 2; j++) { await g.anims.play(180, kk => { sofa.position.set(x + .55 - kk * .5, .55, z + .75); }); sfx.bonk(.3); sofa.position.x = x + .55; }
+    sofa.rotation.z = Math.PI / 2; await g.anims.play(220, kk => { sofa.position.set(x + .05, .55, z + .75 - kk * .3); }); sofa.visible = false;
     movers.forEach(m => (m.visible = false));
     await g.anims.wait(300);
-    slap(g, b, n % 2 ? 'RENTED' : 'SOLD');
     // The truck leaves right; on its way it clips the lamp's moon tag (a quiet note).
     void g.anims.play(reducedMotion ? 10 : 1300, kk => { truck.position.x = tx + kk * 22; }).then(() => { truckGone = true; truck.visible = false; });
     state = 'up';
@@ -285,7 +319,8 @@ function emptyLot(k: Kit, agent: Agent) {
     await spring(g);
   } });
   k.parts.push({ tabs: [{ tab: t, x, alive: () => state === 'up' && truckGone }], update: (_dt, g) => {
-    if (state === 'flat' && Math.abs(g.hero.body.x - x) < 1.5) void spring(g);
+    // It springs while he is still 3 m away, so he stops in front of it rather than in its doorway.
+    if (state === 'flat' && g.hero.body.x > x - 3) void spring(g);
   } });
   return { night: () => night, setNight: (v: boolean) => { night = v; }, truckX: () => truck.position.x };
 }
@@ -303,7 +338,7 @@ function houseNo7(k: Kit, agent: Agent, mode: { m: 0 | 1 | 2 }) {
   const lock = box(.05, .05, .03, BRASS, .15, .4, .62); g0.add(lock);
   const winM = new THREE.MeshStandardMaterial({ color: '#fdf3d0', emissive: '#000' }); const win = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .03), winM); win.position.set(-.45, .85, .61); g0.add(win);
   const porchM = new THREE.MeshStandardMaterial({ color: '#fff4c2', emissive: '#000' }); const porch = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), porchM); porch.position.set(.3, 1.05, .7); g0.add(porch);
-  const b = board(mode.m === 1 ? 'rent' : 'sale'); b.c.position.set(x - 1.25, .6, z + 1); k.group.add(b.c, box(.04, .64, .04, '#8a6b4a', x - 1.25, 0, z + 1));
+  const b = board(mode.m === 1 ? 'rent' : 'sale', 1.2, .75); b.c.position.set(x + 1.15, .6, z + 1.1); k.group.add(b.c, box(.04, .64, .04, '#8a6b4a', x + 1.15, 0, z + 1.1));
   // The key: oversized in her hand, then on his belt (and on the train's seat after).
   const bigKey = keyModel(1.6); bigKey.visible = false; k.group.add(bigKey);
   const t = k.tab('right', .3); t.position.set(x - .95, 1.25, z + .75); k.group.add(t);
@@ -328,10 +363,10 @@ function houseNo7(k: Kit, agent: Agent, mode: { m: 0 | 1 | 2 }) {
     noise({ d: .35, f: 500, to: 300, q: 6, v: .1 });
     await g.anims.play(320, kk => { doorPiv.rotation.y = -1.3 * stepped(kk, 12, 320); });
     porchM.emissive.set('#ffcf6b'); setTimeout(() => winM.emissive.set('#ffcf6b'), 80); tone({ f: 988, d: .3, type: 'sine', v: .1 });
-    setTimeout(() => slap(g, b, mode.m === 1 ? 'RENTED' : 'SOLD', true), 600);
+    setTimeout(() => { slap(g, b, mode.m === 1 ? 'RENTED' : 'SOLD', true); g.pushUntil = g.time + 1.2; }, 600);
     // The key springs onto his belt, where it swings and jingles.
     bigKey.visible = false;
-    if (!belt) { belt = keyModel(.42); belt.position.set(.3, .72, .06); g.hero.wear.add(belt); g.hero.swingers.push(belt); jingle(3); }
+    if (!belt) { belt = keyModel(.5); belt.position.set(.32, .5, .06); g.hero.wear.add(belt); g.hero.swingers.push(belt); jingle(3); }
     g.save.parcels = [...new Set([...g.save.parcels, 'moperty' as const])];
     agent.hold(false); agent.cheer();
     state = 'open';
@@ -371,7 +406,8 @@ function streetLamp(k: Kit, tag: THREE.Group, smalls: Small[], lot: ReturnType<t
   let night = false, busy = false, told = false, sway = 0, swayV = 0, clipped = false;
   const steps = async (g: Game, on: boolean) => {
     busy = true; lot.setNight(on);
-    k.view = { x: 15.5, dist: 26, until: g.time + 3.4 };
+    const narrow = g.stage.halfWidth(16.5) < 6;
+    k.view = { x: narrow ? 24.5 : 22.5, dist: narrow ? 22 : 21, until: g.time + 3.4 };
     tone({ f: on ? 523 : 784, d: .5, type: 'sine', v: .16 }); tone({ f: on ? 392 : 1046, d: .6, type: 'sine', v: .12, at: .15 });
     const sky0 = new THREE.Color('#bfe3f2'), sky1 = new THREE.Color('#1c2a4a');
     for (let s = 1; s <= 6; s++) {

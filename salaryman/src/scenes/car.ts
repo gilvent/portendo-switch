@@ -137,7 +137,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       const print = card(.4, .14, (c, W, H) => label(c, 'blibli', W / 2, H / 2, H * .8, '#fffaf0', 'center', 700), { rim: 0 }); print.position.set(0, .2, .105); b.add(print);
       return b as unknown as THREE.Mesh; })() },
     // No. 7's key, with its house-shaped tag: it was on his belt when he left Moperty.
-    { id: 'moperty', x0: 5.5, x1: 5.95, m: (() => { const kg = new THREE.Group(); const key = keyModel(.55); key.rotation.z = .25; key.position.set(0, .05, -.18); kg.add(key); return kg as unknown as THREE.Mesh; })() },
+    { id: 'moperty', x0: 5.5, x1: 5.95, m: (() => { const kg = new THREE.Group(); const key = keyModel(.7); key.rotation.z = .25; key.position.set(0, .05, -.18); kg.add(key); return kg as unknown as THREE.Mesh; })() },
     { id: 'radjastone', x0: -4.15, x1: -2.85, m: box(.34, .06, .26, '#d8c390') }
   ].map(sv => { sv.m.position.set((sv.x0 + sv.x1) / 2, .48, backZ + .4); sv.m.visible = false; group.add(sv.m); return { ...sv, x: (sv.x0 + sv.x1) / 2, v: 0, hop: -1 }; });
   // Outside: the tunnel's lamps rush past; at a stop, the station wall stands in the windows with its name.

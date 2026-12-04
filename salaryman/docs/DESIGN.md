@@ -619,3 +619,25 @@ the ka-chunk). No challenge beat is added: racing the family to the door would t
 Measured after: `tests/scene.mjs moperty` 4 of 4 and the star, no errors. A pure rusher (holds → only) gets 2 of 4
 (the wheel, the lot). After No. 7 the key is on his belt, leaves it on exit, and rides the car seat (moved clear of the
 big standee and stood against the seat back after the first look hid it).
+
+**Review (Fable 5.2, high, through Playwright: keys, a rusher, an A-masher, an upright phone, reduced motion).** The
+theme lands once he walks (boards in rupiah, a family with boxes, a truck, a key); No. 3 works; tabs are clear; no input
+traps; the secret is fair and reachable by every kind of jump. Fixes applied:
+
+| Found | Change |
+|---|---|
+| P0: under reduced motion the back-row houses never stood (an eased value never reached 1, and stepped poses only show the end) | the value snaps when within 0.02; this also freed houses the wheel left at a lean |
+| P0: No. 7's reversal was not seen: its board sat under his feet, overlapped a neighbour's, his mark read as a splat | the board stands at the house's right, 1.2 × 0.75 m; his strip is indigo with a cream word and his spiky head at 0.2 of its height; the camera leans in for 1.2 s as it lands; the neighbour moved from 19.2 to 18.8 m |
+| P0: the lot told the joke before it happened (the line at 0.4 s, SOLD at 2.7 s) and hid it behind him | the strip slaps 0.5 s after the house stands, then his line; the truck and movers are the aftermath; it springs while he is 3 m away so he stops in front of it; the sofa bonks the door, not the corner |
+| P1: the truck parked over No. 7 | it stops at x + 2.6 |
+| P1: the wheel contradicted itself (FOR RENT showed only sale boards; turns 2 and 3 looked like nothing; the caption covered the sign) | the street only re-stands houses the wheel shows; the sign is higher (2.45 m); the only near rent house moved to 8.3 m with its board in clear view; ripple 14 → 10 m/s; the stand-back follows him, 2.2 s |
+| P1: stand-backs lost the hero (and, upright on a phone, the lamp and the cart) | the wheel's stand-back is framed from his position; the lamp's is centred on 22.5 m at 21 m (24.5 m at 22 m on a narrow screen) |
+| P1: the agent stood behind the boards, where the strips slap | posts 13.2, 18.6, 24.3; at each slap she hops toward the board and points on to the next house for 0.8 s |
+| P1: the first frame had no house and no board | the two nearest houses stand as he steps off (0.4 s, 0.65 s); unmarked hometown dressing: low rendered walls with gate posts and potted plants, washing on a line, a parked scooter |
+| P1: SOLD unreadable on a phone (6.5 px, cream on cream) | boards 1.15 × 0.72 m, the strip yellow with ink letters at 0.34 of its height |
+| P2 | his head in No. 3's windows is larger and centred, and his shadow hides while he is inside; the belt key hangs lower and longer; the seat key is 0.7 m |
+
+Measured after: `tests/scene.mjs moperty` 4 of 4 and the star; a rusher 2 of 4; under reduced motion the houses stand;
+`tests/play.mjs` Blibli at 23.9 s with a strap held on ride 2; no errors. Not done from the review: clicking with a
+mouse on a toy (rather than its prompt) only walks him there, because the prompt points sit 0.5–0.9 m above the
+objects; under reduced motion No. 3's family appears at the door rather than walking in.
