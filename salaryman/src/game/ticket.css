@@ -85,4 +85,5 @@
 .tk-row { position: absolute; left: 0; width: 75.3%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; border-radius: 6px; }
 .tk-row:hover { background: #e8552d14; }
 .tk-row:focus-visible { outline: 2px solid #e8552d; outline-offset: -2px; }
-.ticket-layer[data-state="back"] .tk-rowhits, .ticket-layer[data-state^="taken"] .tk-rowhits, .ticket-layer[data-state="print"] .tk-rowhits { display: none; }
+/* Only while the front is up: put away, the rows must not take taps meant for the scene. */
+.ticket-layer:not([data-state="front"]) .tk-rowhits { display: none; }

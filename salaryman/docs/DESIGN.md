@@ -578,3 +578,8 @@ train passes Blibli. On an iPhone upright: corner, a row (270 × 43 px), the sam
 Not built yet (P1/P2 in the consult): remembering a returning visitor's ticket (holes, visited) across visits; the
 end card's stub rows as links; the clock by station rather than by ride count; a passed stop's pop-up half-rising and
 blown flat; the pill running right to left for an earlier stop.
+
+Found while re-checking M6: the invisible row buttons stayed live when the ticket was put away and swallowed taps in
+the middle of the screen (on a phone he could not get off the train). They now exist only while the front is up.
+M6 after the pass, iPhone 13 upright, taps only, sound off: contact side 5.7 s, standing in Blibli 25.2 s (5.8 s and
+25.2 s under reduced motion), no errors.
