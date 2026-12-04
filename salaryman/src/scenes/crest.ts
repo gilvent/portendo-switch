@@ -49,12 +49,21 @@ const homesBack: Paint = (g, W, H, m) => {
   };
   house(.4 * m, 2 * m, 1.1 * m, 'gable'); house(2.9 * m, 2.2 * m, 1.2 * m, 'hip'); house(5.4 * m, 1.9 * m, 1.0 * m, 'flat');
 };
+// The street out front: a low hometown wall with gate posts and pots (not a picket fence: that is someone else's
+// suburb), two boards, one already struck through with a SOLD strip, and a moving truck at the right.
 const homesFront: Paint = (g, W, H, m) => {
   const yb = H - .3 * m;
-  g.fillStyle = CREAM; for (let x = .2; x < 10; x += .32) { g.fillRect(x * m, yb - .5 * m, .16 * m, .5 * m); } g.fillRect(.2 * m, yb - .38 * m, 9.8 * m, .08 * m);
-  const board = (x: number, col: string) => { g.fillStyle = '#7d8a96'; g.fillRect(x + .32 * m, yb - 1.2 * m, .06 * m, 1.2 * m); g.fillStyle = CREAM; g.fillRect(x, yb - 1.2 * m, .7 * m, .45 * m); g.fillStyle = col; g.fillRect(x, yb - .85 * m, .7 * m, .1 * m); };
-  board(1 * m, '#b3263a'); board(8.4 * m, MINT);
-  g.fillStyle = '#5a4030'; g.fillRect(5 * m, yb - .7 * m, .12 * m, .7 * m); g.fillStyle = '#4f8a4f'; g.beginPath(); g.arc(5.06 * m, yb - 1.05 * m, .48 * m, 0, 7); g.fill(); g.fillStyle = '#3f7a3f'; g.beginPath(); g.arc(5.2 * m, yb - 1.0 * m, .3 * m, 0, 7); g.fill();
+  g.fillStyle = '#d9cfbd'; g.fillRect(.2 * m, yb - .42 * m, 6.2 * m, .42 * m); g.fillStyle = '#c4b9a5'; g.fillRect(.2 * m, yb - .42 * m, 6.2 * m, .07 * m);
+  for (const gx of [2.4, 3.5]) { g.fillStyle = '#c4b9a5'; g.fillRect(gx * m, yb - .7 * m, .22 * m, .7 * m); g.fillStyle = '#b06a3a'; g.beginPath(); g.moveTo((gx - .05) * m, yb - .7 * m); g.lineTo((gx + .27) * m, yb - .7 * m); g.lineTo((gx + .2) * m, yb - .95 * m); g.lineTo(gx * m, yb - .95 * m); g.fill(); g.fillStyle = '#4f8a4f'; g.beginPath(); g.arc((gx + .11) * m, yb - 1.05 * m, .16 * m, 0, 7); g.fill(); }
+  const board = (x: number, col: string, sold: boolean) => {
+    g.fillStyle = '#7d8a96'; g.fillRect(x + .32 * m, yb - 1.2 * m, .06 * m, 1.2 * m); g.fillStyle = CREAM; g.fillRect(x, yb - 1.2 * m, .7 * m, .45 * m); g.fillStyle = col; g.fillRect(x, yb - 1.2 * m, .7 * m, .12 * m);
+    if (sold) { g.save(); g.translate(x + .35 * m, yb - .95 * m); g.rotate(-.35); g.fillStyle = '#f6e9c9'; g.fillRect(-.42 * m, -.08 * m, .84 * m, .16 * m); g.fillStyle = '#23262b'; g.fillRect(-.22 * m, -.02 * m, .44 * m, .04 * m); g.restore(); }
+  };
+  board(.9 * m, '#b3263a', true); board(4.4 * m, MINT, false);
+  // The moving truck, a sofa's end sticking out of its back.
+  g.fillStyle = '#e9edf1'; g.fillRect(6.9 * m, yb - 1.25 * m, 1.9 * m, 1.05 * m); g.fillStyle = '#3f51b5'; g.fillRect(8.8 * m, yb - .95 * m, .8 * m, .75 * m); g.fillStyle = '#2b3038'; g.fillRect(9.05 * m, yb - .85 * m, .4 * m, .28 * m);
+  g.fillStyle = '#7b4b8f'; g.fillRect(6.55 * m, yb - .8 * m, .4 * m, .35 * m);
+  g.fillStyle = '#23262b'; for (const wx of [7.3, 8.3, 9.2]) { g.beginPath(); g.arc(wx * m, yb - .18 * m, .2 * m, 0, 7); g.fill(); }
   g.fillStyle = BASE; g.fillRect(.1 * m, yb, W - .2 * m, .3 * m);
 };
 // A stone yard: a stepped wall of slabs with one arch; leaning samples.

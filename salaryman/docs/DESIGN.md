@@ -163,14 +163,14 @@ meant to feel like (A), and how that is checked.
 ### 2.7 The ticket: progression, meta and contact in one object (the signature)
 
 - **M:** the gate prints a ticket. The front is the line, with a row of hole outlines per station; the back is his
-  contact. Each toy found (its first working) punches a hole: the chad flutters down and light shows through. 16 holes
-  in total, 12 round and 4 star:
+  contact. Each toy found (its first working) punches a hole: the chad flutters down and light shows through. 17 holes
+  in total, 13 round and 4 star (pass 10: Moperty 3 → 4):
 
   | Row | Round | Star |
   |---|---|---|
   | Line | 1 | 1 |
   | Blibli | 5 | 1 |
-  | Moperty | 3 | 1 |
+  | Moperty | 4 | 1 |
   | Radjastone | 3 | 1 |
 
   It shows how many, never which. Docked, the HUD is the ticket's corner (only the current station's row) plus the
@@ -229,7 +229,7 @@ Beat 2 is the mastery arc: fail on ride 1, succeed by ride 2 or 3.
 
 - **M:** the terminus is the home platform at night. The gate takes the ticket and the console undocks. The handheld
   shows the business card: name, trade, four links, the ticket's punch pattern as a labelled strip, "Ride again", and
-  with all 16 holes a gold edge. At tap-out the ticket shows its front and turns over to his contact side before the
+  with all 17 holes a gold edge. At tap-out the ticket shows its front and turns over to his contact side before the
   console comes out. The card focuses the Email link, and Enter or Space work on it. Contact is never gated.
 - **A:** the release, and the moment a visitor gets in touch.
 
@@ -258,16 +258,30 @@ tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car s
 Unmarked juice: three shelves whose goods stand up as he comes near, two strollers with bags, the greeter's bow.
 Arrival tag: "Blibli.com · Indonesia's big online store. I worked here as a front-end developer."
 
-### Moperty: a street in his hometown
+### Moperty: the street where homes go fast (pass 10)
 
-Folded paper houses with FOR SALE and FOR RENT signs. Souvenir: a house key on a tag.
+His hometown street as a pop-up page, 31 m. The houses lie flat and stand up as he comes within 7 m (one note each);
+every one has a board out front in rupiah (FOR SALE crimson, FOR RENT mint). A green street plate, "Jl. Moperty", is its
+fascia. **Its rule:** no board stays up for long. Whatever he looks at is taken under his nose (a cream SOLD strip slaps
+the board), until the last house, whose key leaves with him. Blibli keeps its state on him (the bag fills, the till
+cashes in); here the state is the wake behind him: a running gag in three beats, then a reversal. **Aesthetic
+statement:** "I went house-hunting on his street, lost two houses in front of me, and left holding a key." Souvenir:
+No. 7's key, with its house-shaped tag, on the car seat, only if he took it (it hops on as the doors shut).
 
-| # | Mechanism | What happens | Fact it carries |
-|---|---|---|---|
-| 1 | Signpost **wheel** (Sale / Rent) | Matching houses stand, the others fold flat | Browse homes for sale or rent around my hometown |
-| 2 | Build plot, 3 pulls | A pencil sketch, then the house front pops up, then the house turns to show the pipes and wiring at its back | I designed it, built the front, built the back |
-| 3 | Road sign **pull-tab** | A tall sign rises and visitors walk in from off-screen | People had to find it, so I did the SEO too |
-| ★ | Street lamp (jump) | Evening falls and every window lights | Still running: I build and run the whole product |
+| # | mech x | Mechanism | What happens | His line |
+|---|---|---|---|---|
+| 1 | 4.15 | Listing post **wheel** | Three ratchet ticks; the post's board turns over like a card (ALL HOMES → FOR RENT → FOR SALE); a ripple runs down the street at 14 m/s: every board flips, houses not shown fold flat, shown ones hop. The first time by hand the camera stands back for 1.6 s. A walk-past turns it once (the rusher's first hole) | "Sale or rent. My salary says rent." |
+| 2 | 10.4 | No. 3's door **flap** | He steps in; four shutters flap open in turn with his head in each window (a knock, a rising note); upstairs, a SOLD strip slaps the board and a family of three hops in with their boxes; he is bundled out with a hop and their faces take the windows. After: A knocks, a different neighbour in the doorway each time | "Sold? I'm still upstairs." |
+| 3 | 16.1 | The empty lot **pop-up** | Springs by itself as he walks up (the rusher's second hole): a house stands up out of the ground; a moving truck pulls in with a low two-note horn; three boxes arc in; the sofa bonks the door frame twice, turns on end and goes in; SOLD. On its way out the truck clips the lamp's moon tag. After: A folds it flat and the next of three houses springs | "Blink and it's sold. I blinked." |
+| 4 | 21.3 | No. 7's lock **slot** | Small, an indigo roof, nobody queuing. The agent holds up an oversized key; it arcs to the lock, slides in over three frames, one tick, the door creaks open, porch lamp and window come on warm; the strip is SOLD or RENTED (as the wheel was set) with his spiky silhouette. The key springs onto his belt, where it swings. After: A locks and unlocks | "Got this one first. I run the listings." (the stop's one wink) |
+| ★ | 25 | The street lamp's cord (jump) | A cream moon tag hangs on the cord (it sways when he jumps near, the truck clips it, the glint sits on it). Tug it: the camera stands back, dusk slides across behind the roofs in six 83 ms steps, the light steps with it, the windows light right to left, a food cart rolls in with its lantern (tok-tok). It stays dusk; a second tug brings the day back | "I always check a street after dark." |
+
+People: the agent (short, keen, indigo shirt, keys on her belt) bows at the start and runs the back lane ahead of him
+to each house, keys jingling; she pops up with the lot and cheers at No. 7. A family of three at No. 3, two movers at
+the lot, a cart vendor at dusk. Sound: keys (pings at 2.8–4.5 kHz) mean "home"; knocks and the latch are wood; the strip
+is a fwip and a mid knock (never a low thud, which is the punch's); a sparse street bed (birds, a far tok-tok).
+Arrival tag: "Moperty · Homes for sale and for rent around my hometown. My own product." The station pop-up's front
+sheet is a low hometown wall with gate posts and pots, two boards (one struck SOLD) and a moving truck.
 
 ### Radjastone: the stone showroom
 
@@ -583,3 +597,25 @@ Found while re-checking M6: the invisible row buttons stayed live when the ticke
 the middle of the screen (on a phone he could not get off the train). They now exist only while the front is up.
 M6 after the pass, iPhone 13 upright, taps only, sound off: contact side 5.7 s, standing in Blibli 25.2 s (5.8 s and
 25.2 s under reduced motion), no errors.
+
+### Pass 10: Moperty, rebuilt on its theme
+
+**Why.** Moperty was still the pass-2 greybox, where every toy carried a project fact (a plot that went sketch →
+front → back: "I designed it, built the front, built the back"; a road sign: "People had to find it, so I did the SEO").
+That is the CV tour the owner's steer ruled out in pass 3. Measured before: a scripted walk punched 2 of 3 (the plot
+needed three pulls for one hole), the lamp's star was not reached, and FOR SALE boards and the plot's wiring were coral.
+
+**Design (Fable 5.2, xhigh), M → D → A.** The place is house-hunting on his hometown street; the rule is that no board
+stays up long (§3). Kept and changed: the listing wheel (crimson and mint boards, the ripple, a walk-past turn, a
+new line), the fold-flat houses, the lamp (now a cord with a moon tag at 25 m, stepped, persistent, reachable). Cut:
+the build plot (its image of a house rising from the ground survives as the lot) and the road sign (its walk-in people
+became the family and the movers). The row grows from 3 + 1 to 4 + 1. Rejected: a key for every house posted back at a
+key box (the bag and the till again); sale/rent as the rule (a feature, and only a recolour); a fifth toy, a truck
+pull-tab (over the 40 s budget; first in line if the street plays thin); the agent following at his heel (she would
+cover tabs and captions); map pins, a phone or a search bar (too literal); birdhouses to let (too far); a bank slot
+(text, a second till); dusk carried into the car (the clock owns the day); a SOLD stamp with a thud (it would borrow
+the ka-chunk). No challenge beat is added: racing the family to the door would turn the gag into a fail state.
+
+Measured after: `tests/scene.mjs moperty` 4 of 4 and the star, no errors. A pure rusher (holds → only) gets 2 of 4
+(the wheel, the lot). After No. 7 the key is on his belt, leaves it on exit, and rides the car seat (moved clear of the
+big standee and stood against the seat back after the first look hid it).

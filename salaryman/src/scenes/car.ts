@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { input } from '../core/input.ts';
 import { CROWD, person, type Look } from '../game/people.ts';
+import { keyModel } from './moperty.ts';
 import { box, card, label, rrect } from '../game/paper.ts';
 import { clamp, Spring } from '../core/math.ts';
 import { bed, buzz, noise } from '../core/audio.ts';
@@ -135,7 +136,8 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       const b = new THREE.Group(); b.add(box(.5, .6, .2, '#0092da', 0, .11, 0), box(.04, .2, .04, '#06639a', -.12, .5, 0), box(.04, .2, .04, '#06639a', .12, .5, 0), box(.14, .34, .01, '#fffaf0', .1, .48, -.04));
       const print = card(.4, .14, (c, W, H) => label(c, 'blibli', W / 2, H / 2, H * .8, '#fffaf0', 'center', 700), { rim: 0 }); print.position.set(0, .2, .105); b.add(print);
       return b as unknown as THREE.Mesh; })() },
-    { id: 'moperty', x0: 4.65, x1: 5.85, m: box(.26, .12, .06, '#f6b73c') },
+    // No. 7's key, with its house-shaped tag: it was on his belt when he left Moperty.
+    { id: 'moperty', x0: 5.5, x1: 5.95, m: (() => { const kg = new THREE.Group(); const key = keyModel(.55); key.rotation.z = .25; key.position.set(0, .05, -.18); kg.add(key); return kg as unknown as THREE.Mesh; })() },
     { id: 'radjastone', x0: -4.15, x1: -2.85, m: box(.34, .06, .26, '#d8c390') }
   ].map(sv => { sv.m.position.set((sv.x0 + sv.x1) / 2, .48, backZ + .4); sv.m.visible = false; group.add(sv.m); return { ...sv, x: (sv.x0 + sv.x1) / 2, v: 0, hop: -1 }; });
   // Outside: the tunnel's lamps rush past; at a stop, the station wall stands in the windows with its name.
@@ -259,7 +261,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       visited = g.save.visited.filter(v => v !== 'home'); posters.forEach(p => p.redraw());
       clockText = TIMES[Math.min(TIMES.length - 1, rideNo - 1)]; clock.redraw();
       // Blibli's bag rides only if he paid (the courier brought it); the first time, it hops on the seat as the doors shut.
-      souvenirs.forEach(sv => { const was = sv.m.visible; sv.m.visible = sv.id === 'blibli' ? g.save.parcels.includes('blibli') : visited.includes(sv.id as never); if (sv.m.visible && !was && sv.id === 'blibli') sv.hop = 0; });
+      souvenirs.forEach(sv => { const was = sv.m.visible; const carried = sv.id === 'blibli' || sv.id === 'moperty'; sv.m.visible = carried ? g.save.parcels.includes(sv.id as never) : visited.includes(sv.id as never); if (sv.m.visible && !was && carried) sv.hop = 0; });
       // Boarding (from the platform or a station): the doors shut behind him and the train pulls away at once.
       sim.at = from === 'platform' ? 0 : g.save.next; setSign('Next stop', sim.at);
       rideFrom = from === 'platform' ? -1 : (sim.at + LINE.length - 1) % LINE.length; if (rideFrom === LINE.length - 1) rideFrom = -1;

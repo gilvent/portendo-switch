@@ -19,7 +19,7 @@ for (let k = 0; k < 40; k++) {
   if (!s.near || seen.has(s.near) || s.near === 'back' || s.near === 'visit') { await p.waitForTimeout(1600); await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}-walk.png` }); if (s.x > s.lane.x1 - 1.5) break; continue; }
   seen.add(s.near);
   const times = ['lamp', 'camera', 'pedestal', 'panel', 'reviews', 'checkout'].includes(s.near) ? (s.near === 'panel' ? 3 : 2) : 1;
-  const wait = { cans: 2600, fitting: 1500, till: 2600, box: 1400 }[s.near] ?? 700;
+  const wait = { cans: 2600, fitting: 1500, till: 2600, box: 1400, listing: 1200, no3: 3400, lot: 3600, no7: 2400 }[s.near] ?? 700;
   for (let r = 0; r < times; r++) { await p.keyboard.press('Space'); await p.waitForTimeout(r === times - 1 ? Math.max(650, wait) : 700); }
   await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}-${s.near}.png` });
   console.log(s.near, 'holes', (await g()).holes);
