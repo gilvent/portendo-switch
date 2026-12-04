@@ -8,7 +8,7 @@ import { Pins } from './ui.ts';
 import { Wipe } from './wipe.ts';
 import { sfx } from './sfx.ts';
 import type { Mech, Place } from './place.ts';
-import type { StationId } from './content.ts';
+import { LINE, type StationId } from './content.ts';
 import { Anims } from './mech.ts';
 
 // The run of one visit: where he is, what he has punched, how far the train has got.
@@ -21,11 +21,12 @@ export type Save = {
   visited: StationId[];
   holds: number;            // successful strap holds
   parcels: StationId[];     // what a courier has taken to the train for him (Blibli's paid bag)
+  dest: number | null;      // a stop picked on the ticket: the train runs express there, past the others
 };
 export class Game {
   stage: Stage; hero = new Hero(); fx: Fx; pins: Pins; wipe: Wipe;
   place!: Place;
-  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [] };
+  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [], dest: null };
   near: Mech | null = null;
   busy = false;               // a transition is playing: input waits
   time = 0;
@@ -83,7 +84,18 @@ export class Game {
     const head = () => new THREE.Vector3(this.hero.body.x, this.hero.body.y + 1.95, this.hero.body.z);
     this.pins.show('caption', `<span>${text}</span>`, head(), 'say', ms, head);
   }
+  // The stop the train will run to if nothing is picked on the ticket (a LINE index): the car's next stop (the one it
+  // stands at, at a stop), the one after a scene, the first from the platform.
+  natural(): number {
+    const p = this.place as Place & { sim?: { at: number } };
+    if (p?.sim) return p.sim.at;
+    const i = LINE.findIndex(l => `stop-${l.id}` === p?.id);
+    return i >= 0 ? (i + 1) % LINE.length : 0;
+  }
+  // Something open over the game (the ticket's front) takes the buttons first.
+  modal: ((b: Button) => boolean) | null = null;
   private press(b: Button) {
+    if (this.modal?.(b)) return;
     if (this.busy || !this.place) return;
     // The left hand is the ticket: X brings it up and flips it, Y goes straight to his contact side. Before the gate
     // has printed one, the gate answers (its reader's tab wiggles): that is where tickets come from.

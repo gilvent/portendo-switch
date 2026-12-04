@@ -19,7 +19,7 @@
 .ticket-big { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; perspective: 1200px; background: #0006; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .ticket-layer[data-state="front"] .ticket-big, .ticket-layer[data-state="back"] .ticket-big, .ticket-layer[data-state="print"] .ticket-big { opacity: 1; pointer-events: auto; }
 .ticket-layer[data-state="print"] .ticket-big { background: #0000; pointer-events: none; }
-.tk-card { width: min(380px, 78%); aspect-ratio: 1.62; position: relative; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,1.4,.5,1); transform: translateY(30px) rotate(-4deg); cursor: pointer; }
+.tk-card { width: min(380px, 78%); aspect-ratio: var(--ar, 1.62); position: relative; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,1.4,.5,1); transform: translateY(30px) rotate(-4deg); cursor: pointer; }
 .ticket-layer[data-state="front"] .tk-card, .ticket-layer[data-state="print"] .tk-card { transform: none; }
 .ticket-layer[data-state="print"] .tk-card { animation: print 1.4s cubic-bezier(.3,1.2,.5,1) forwards; }
 /* Fed out of the reader (--sx, --sy: the slot, from the card's centre; --L: its length at feed size): on its side,
@@ -63,7 +63,7 @@
 
 @media (max-width: 700px), (max-height: 500px) {
   .ticket-big { position: fixed; z-index: 20; }
-  .tk-card { width: 92vw; max-width: 420px; }
+  .tk-card { width: 92vw; max-width: min(420px, calc(78vh * var(--ar, 1.62))); }
   .ticket-layer[data-state="back"] .tk-card { aspect-ratio: auto; min-height: 300px; }
   .tk-links a { font-size: 16px; min-height: 44px; display: flex; align-items: center; }
   .ticket-layer[data-state="back"] .tk-contact { inset: 0; padding: 14px 16px; background: #fff6e3; border-radius: 10px; }
@@ -79,3 +79,10 @@
 .tk-chad.star { border-radius: 1px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 @keyframes chad2 { to { transform: translate(6px, 66px) rotateX(620deg) rotate(40deg); } }
 @media (prefers-reduced-motion: reduce) { .dip { animation: none; } .tk-chad { animation: none; transform: translateY(10px); } }
+
+/* The ticket's station rows are the line's stops: each is a button over its row (a finger's target on a phone). */
+.tk-rowhits { position: absolute; inset: 0; pointer-events: none; }
+.tk-row { position: absolute; left: 0; width: 75.3%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; border-radius: 6px; }
+.tk-row:hover { background: #e8552d14; }
+.tk-row:focus-visible { outline: 2px solid #e8552d; outline-offset: -2px; }
+.ticket-layer[data-state="back"] .tk-rowhits, .ticket-layer[data-state^="taken"] .tk-rowhits, .ticket-layer[data-state="print"] .tk-rowhits { display: none; }

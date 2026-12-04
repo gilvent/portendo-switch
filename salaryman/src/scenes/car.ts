@@ -75,21 +75,28 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   sign.position.set(0, 2.76, backZ + .12); group.add(sign);
   // The strip map over the doors (pass 7; it replaces the cut express slider): where the train is on the line, at a
   // glance, with no input and no choice. A cream pill runs between the dots; the next stop is lit in amber.
-  let map = { from: -1, to: 0, k: 0 }, mapKey = '';
-  const MAPX = [.2, .4, .6, .8], short = (i: number) => LINE[i].name.replace('.com', '');
+  // It scales to any number of stops: dots spread evenly, only the origin and the next stop are named, and stops an
+  // express runs past are hollow.
+  let map = { from: -1, to: 0, k: 0, skip: [] as number[] }, mapKey = '';
+  const short = (i: number) => LINE[i].name.replace('.com', '');
   const strip = card(1.9, .31, (g, Wd, Ht) => {
     rrect(g, 0, 0, Wd, Ht, 8, '#1d2026');
-    const y = Ht * .36, xAt = (i: number) => (i < 0 ? .05 : MAPX[i]) * Wd;
-    g.fillStyle = '#35b58a'; g.fillRect(Wd * .05, y - Ht * .05, Wd * .78, Ht * .1);
-    MAPX.forEach((_, i) => {
-      const next = i === map.to; g.fillStyle = next ? '#ffd27a' : '#fffaf0'; g.beginPath(); g.arc(xAt(i), y, Ht * (next ? .14 : .1), 0, 7); g.fill();
-      label(g, short(i), xAt(i), Ht * .76, Ht * .3, next ? '#ffd27a' : '#9aa3ad', 'center', 600);
-    });
+    const N = LINE.length, y = Ht * .36, xAt = (i: number) => (i < 0 ? .04 : .1 + .84 * i / Math.max(1, N - 1)) * Wd;
+    g.fillStyle = '#35b58a'; g.fillRect(Wd * .04, y - Ht * .05, Wd * .9, Ht * .1);
+    for (let i = 0; i < N; i++) {
+      const next = i === map.to, skip = map.skip.includes(i), r = Ht * (next ? .14 : .1);
+      g.beginPath(); g.arc(xAt(i), y, r, 0, 7);
+      if (skip) { g.fillStyle = '#1d2026'; g.fill(); g.strokeStyle = '#fffaf0'; g.lineWidth = Ht * .04; g.stroke(); } else { g.fillStyle = next ? '#ffd27a' : '#fffaf0'; g.fill(); }
+      if (next || i === map.from) label(g, short(i), xAt(i), Ht * .76, Ht * .3, next ? '#ffd27a' : '#9aa3ad', 'center', 600);
+    }
     const px = xAt(map.from) + (xAt(map.to) - xAt(map.from)) * map.k;
     g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(px - Ht * .3, y - Ht * .15, Ht * .6, Ht * .3, Ht * .15); g.fill();
   }, { rim: .015 });
   strip.position.set(0, 2.44, backZ + .13); group.add(strip);
-  const setMap = (from: number, to: number, k: number) => { const key = `${from}/${to}/${Math.round(k * 16)}`; if (key !== mapKey) { mapKey = key; map = { from, to, k: Math.round(k * 16) / 16 }; strip.redraw(); } };
+  const setMap = (from: number, to: number, k: number) => { const key = `${from}/${to}/${Math.round(k * 16)}/${pass.join()}`; if (key !== mapKey) { mapKey = key; map = { from, to, k: Math.round(k * 16) / 16, skip: [...pass] }; strip.redraw(); } };
+  // The express (pass 9): a stop picked on the ticket. The train runs past the stops between, each one crossing the
+  // windows as a lit wall with its name, and the sign says so ("Passing", the sound-off twin of the whoosh).
+  let pass: number[] = [], passIdx = 0, passT = -1, cruiseT = RIDE.cruise, departIn = -1;
   let rideFrom = -1;
   const setSign = (top: string, i: number) => { const s = LINE[i]; if (signText.top !== top || signText.name !== s.name) { signText = { top, name: s.name, color: s.color }; sign.redraw(); } };
   // The ad panel over the left seats: on the first ride it says hello, a line at a time.
@@ -150,6 +157,19 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   crestBack.position.set(0, 2.97, -1.5); crestFront.position.set(0, 2.97, -1); station.add(crestBack, crestFront);
   const crests = [{ c: crestFront, settle: new Settle(), lead: 0, shown: false }, { c: crestBack, settle: new Settle(), lead: .167, shown: false }];
   const POSE = [-90, -62, -34, -10, 8, -3, 0].map(d => d * Math.PI / 180);
+  // A stop the express runs past: one 14 m lit wall with its colour band and a cream name plate, reused for each.
+  const passWall = new THREE.Group(); passWall.visible = false; outside.add(passWall);
+  const pwWall = box(14, 3.6, .1, '#dfe2e6', 0, -.1, -.4); selfLit(pwWall, '#dfe2e6', .35);
+  const pwBand = box(14, .4, .12, '#0092da', 0, .9, -.38); selfLit(pwBand, '#0092da', .3);
+  let passName = '';
+  const plate = card(3.2, .6, (g, Wd, Ht) => { rrect(g, 0, 0, Wd, Ht, 10, '#fffaf0'); label(g, passName, Wd / 2, Ht / 2, Ht * .5, '#23262b', 'center', 700, Wd * .9); }, { rim: .02 });
+  plate.position.set(0, 1.3, -.3); plate.castShadow = false; plate.receiveShadow = false;
+  { const pm = plate.material as THREE.MeshStandardMaterial; pm.emissiveMap = pm.map; pm.emissive.set('#fff'); pm.emissiveIntensity = .45; }
+  passWall.add(pwWall, pwBand, plate);
+  const showPass = (i: number) => {
+    const st = LINE[i]; passName = st.name; plate.redraw();
+    for (const m of [pwBand.material, ] as THREE.MeshStandardMaterial[]) { m.color.set(st.color); m.emissive.set(st.color); }
+  };
   // Nothing outside shows past the car's end walls.
   const clip = [new THREE.Plane(new THREE.Vector3(1, 0, 0), W / 2), new THREE.Plane(new THREE.Vector3(-1, 0, 0), W / 2)];
   const clipAll = () => outside.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.clippingPlanes = clip; });
@@ -192,15 +212,42 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
   });
   const everyone = () => [...folk.map(f => f.c), ...standees.map(s => s.c), ...rush.filter(r => r.c.visible).map(r => r.c)];
   // The sim.
-  const sim = { phase: 'stand' as Phase, t: 0, v: 0, a: 0, at: 0, dist: 0, stopAt: 0, express: false };
+  const sim = { phase: 'stand' as Phase, t: 0, v: 0, a: 0, at: 0, dist: 0, stopAt: 0, express: false, passed: [] as string[] };
   const rumble = bed(420, .7, 'train:rumble');
   let hold: typeof straps[number] | null = null, held = false, lastJoint = 0, doorOpen = 1, clapped = false, rideNo = 0;
-  const holdWindow = () => sim.phase === 'closing' || sim.phase === 'chime' || sim.phase === 'accel' || sim.phase === 'warn' || sim.phase === 'brake' || (sim.phase === 'cruise' && sim.t > R.cruise - .6);
+  const holdWindow = () => sim.phase === 'closing' || sim.phase === 'chime' || sim.phase === 'accel' || sim.phase === 'warn' || sim.phase === 'brake' || (sim.phase === 'cruise' && sim.t > cruiseT - .6);
   const door: Mech = {
     id: 'doors', x: 0, reach: 2.6, at: new THREE.Vector3(0, 2.0, -1), up: true,
     label: () => `Get off: ${LINE[sim.at].name}`, hurry: () => hurry, on: () => sim.phase === 'stand' && doorOpen > .9, use: g => void getOff(g)
   };
   const go = (p: Phase) => { sim.phase = p; sim.t = 0; };
+  // Turn this ride into an express to the picked stop, if one is picked and it is not the next stop anyway. While the
+  // train is already moving, the stops between are added to the run (a re-route before the arrival chime).
+  const applyDest = (g: Game) => {
+    const d = g.save.dest;
+    if (d == null || d === sim.at) { g.save.dest = null; if (!sim.express) { pass = []; cruiseT = R.cruise; } return; }
+    for (let i = sim.at; i !== d; i = (i + 1) % LINE.length) pass.push(i);
+    sim.at = d; sim.express = true;
+    if (sim.phase === 'cruise' || sim.phase === 'warn') setStation(d);
+    cruiseT = Math.max(cruiseT, R.cruise, 1.9 + .9 * Math.min(pass.length, 4));
+    if (sim.phase === 'cruise') cruiseT = Math.max(cruiseT, sim.t + (pass.length - passIdx) * 1.0 + .8);
+    setSign('Express to', d);
+  };
+  const resetRide = () => { sim.passed = []; pass = []; passIdx = 0; passT = -1; cruiseT = R.cruise; sim.express = false; departIn = -1; passWall.visible = false; };
+  // A stop picked on the ticket while he is aboard: re-route now if the train has not yet chimed for its stop; at a
+  // stop, the doors tick for half a second and close; braking, it leaves 1.2 s after the doors open.
+  const onDest = (g: Game) => {
+    if (g.save.dest == null) return;
+    const ph = sim.phase;
+    if (ph === 'closing' || ph === 'chime' || ph === 'accel' || ph === 'cruise') applyDest(g);
+    else if (ph === 'stand') departIn = .5;
+    else departIn = 1.2 + 9;  // warn or brake: counted from the stop (see 'stand')
+  };
+  let destListener: ((e: string) => void) | null = null;
+  const depart = (g: Game) => {
+    rideFrom = sim.at; sim.at = (sim.at + 1) % LINE.length; g.save.next = sim.at; resetRide(); setSign('Next stop', sim.at);
+    go('closing'); doorOpen = 1; hurry = false; tickN = -1; applyDest(g);
+  };
   const self = {
     id: 'car', group, lane: { x0: -W / 2 + .1, x1: W / 2 - .1, z: .1 }, solids: [], mechs: [door], sim,
     enter(g: Game, from: string | null) {
@@ -220,6 +267,14 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       crestHidden = from === 'platform'; setStation(from === 'platform' ? sim.at : (sim.at + LINE.length - 1) % LINE.length);
       sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; else if (g.save.holds === 0) sim.t = -.6; held = false; clapped = false; crumpled = false;
       station.position.x = 0; lamps.forEach(l => (l.visible = false));
+      resetRide(); applyDest(g);
+      destListener = e => { if (e === 'dest') onDest(g); }; g.listeners.add(destListener);
+      // Arriving by link (#moperty): no platform, no dock; he is already riding, two seconds from the stop, and the
+      // last stop the express runs past is crossing the windows.
+      if (from === 'link') {
+        rideFrom = -1; crestHidden = false; setStation(sim.at); doorOpen = 0;
+        go('cruise'); sim.t = Math.max(0, cruiseT - 2); sim.v = R.a * R.accel; sim.dist = 30; passIdx = Math.max(0, pass.length - 1);
+      }
     },
     camera(g: Game) { const room = Math.max(1.5, W / 2 + .5 - g.stage.halfWidth(22.5)); g.stage.want = { x: clamp(g.hero.body.x * (room > 1.5 ? 1 : reducedMotion ? 0 : .3), -room, room), y: 1.75, z: 0, dist: 22.5, pitch: .13, yaw: 0 }; },
     onA(g: Game) {
@@ -235,7 +290,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       return true;
     },
     onTap(g: Game) { return self.onA(g); },
-    exit() { rumble.set(0); },
+    exit(g: Game) { rumble.set(0); if (destListener) g.listeners.delete(destListener); destListener = null; },
     update(dt: number, g: Game) {
       const t0 = sim.t; sim.t += dt;
       const ph = sim.phase;
@@ -246,21 +301,22 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         if (sim.t > R.closing) { go('chime'); sfx.chime(); buzz(15); g.emit('ride', rideNo); } }
       else if (ph === 'chime') { if (sim.t > R.chime) { go('accel'); g.stage.nudge(-.22, 0); sfx.lurch(); } }
       else if (ph === 'accel') { sim.a = R.a; if (sim.t > R.accel) { go('cruise'); sim.a = 0; endHold(g); crestHidden = false; setStation(sim.at); } }
-      else if (ph === 'cruise') { sim.a = Math.sin(sim.t * 2.3) * .25; if (sim.t > R.cruise) { go('warn'); setSign('Arriving', sim.at); sfx.jingle(LINE[sim.at].jingle); g.emit('arriving', sim.at); } }
+      else if (ph === 'cruise') { sim.a = Math.sin(sim.t * 2.3) * .25; if (sim.t > cruiseT) { go('warn'); setSign('Arriving', sim.at); sfx.jingle(LINE[sim.at].jingle); g.emit('arriving', sim.at); } }
       else if (ph === 'warn') { sim.a = 0; if (sim.t > R.chime) { go('brake'); sfx.squeal(); g.stage.nudge(.12, 0); sim.stopAt = sim.dist + sim.v * sim.v / (2 * R.a * 1.1); } }
       else if (ph === 'brake') {
         sim.a = -R.a * 1.1;
-        if (sim.v + sim.a * dt <= 0) { sim.v = 0; sim.a = 0; go('stand'); g.stage.shake(.4); crests.forEach(c => c.settle.kick(1)); g.stage.nudge(.26, 0); buzz(30); sfx.doors(); noise({ d: .3, f: 300, q: .7, v: .4 }); endHold(g); folk.forEach(f => f.jolt.kick(-4)); setSign('This stop', sim.at); g.emit('stand', sim.at); }
+        if (sim.v + sim.a * dt <= 0) { sim.v = 0; sim.a = 0; go('stand'); g.stage.shake(.4); crests.forEach(c => c.settle.kick(1)); g.stage.nudge(.26, 0); buzz(30); sfx.doors(); noise({ d: .3, f: 300, q: .7, v: .4 }); endHold(g); folk.forEach(f => f.jolt.kick(-4)); setSign('This stop', sim.at); if (sim.express) { g.save.dest = null; sim.express = false; pass = []; } if (departIn > 9) departIn -= 9; g.emit('stand', sim.at); }
       } else if (ph === 'stand') {
         doorOpen = Math.min(1, doorOpen + dt * 2.2);
         // The doors wait at the first stop ever, and at the terminus; anywhere else they close after the dwell.
-        const waits = !g.save.firstStop || LINE[sim.at].id === 'home';
-        if (!waits && !leaving) {
+        if (departIn >= 0 && departIn <= 9) { departIn -= dt; if (departIn < .5) { hurry = true; const k = Math.floor((.5 - departIn) * 8); if (k !== tickN) { tickN = k; sfx.tick(true); } } if (departIn <= 0) depart(g); }
+        const waits = (!g.save.firstStop || LINE[sim.at].id === 'home') && departIn < 0;
+        if (!waits && !leaving && departIn < 0) {
           const left = R.dwell + R.warn - sim.t;
           // The last 2 s: the doors' ticks, four a second (the chime means only 'brace').
           hurry = left < R.warn;
           if (hurry) { const k = Math.floor((R.warn - left) * 4); if (k !== tickN) { tickN = k; sfx.tick(true); } }
-          if (left <= 0) { hurry = false; tickN = -1; if (!missedOnce) { missedOnce = true; setTimeout(() => g.say('…that was my stop.'), 600); } sim.at = (sim.at + 1) % LINE.length; g.save.next = sim.at; setSign('Next stop', sim.at); go('closing'); doorOpen = 1; g.emit('missed'); }
+          if (left <= 0) { hurry = false; tickN = -1; if (!missedOnce) { missedOnce = true; setTimeout(() => g.say('…that was my stop.'), 600); } rideFrom = sim.at; sim.at = (sim.at + 1) % LINE.length; g.save.next = sim.at; resetRide(); setSign('Next stop', sim.at); go('closing'); doorOpen = 1; applyDest(g); g.emit('missed'); }
         }
       }
       // The pop-up: the back sheet stands first, the front reaches upright on the stop; on the pull-away they fold.
@@ -282,7 +338,17 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       sim.v = Math.max(0, sim.v + sim.a * dt);
       sim.dist += sim.v * dt;
       const vis = sim.v * 4.5;
-      lamps.forEach((l, i) => { l.visible = sim.phase !== 'stand' && sim.phase !== 'closing'; l.position.x = ((-30 + i * 5 - sim.dist * (reducedMotion ? 1.2 : 4.5)) % 60 + 90) % 60 - 30; });
+      lamps.forEach((l, i) => { l.visible = sim.phase !== 'stand' && sim.phase !== 'closing'; l.position.x = ((-30 + i * 5 - sim.dist * (reducedMotion ? 1.2 : sim.express ? 8 : 4.5)) % 60 + 90) % 60 - 30; });
+      // Express: each stop it runs past crosses the windows in 1.0 s (under reduced motion its plate stands 0.3 s).
+      if (sim.express && sim.phase === 'cruise') {
+        if (passT < 0 && passIdx < pass.length && sim.t >= 1 + .9 * passIdx) { passT = 0; showPass(pass[passIdx]); sim.passed.push(LINE[pass[passIdx]].id); setSign('Passing', pass[passIdx]); sfx.whoosh(.5, 600, 2600); buzz(6); }
+        if (passT >= 0) {
+          passT += dt; const dur = reducedMotion ? .3 : 1;
+          passWall.visible = true; passWall.position.x = reducedMotion ? 0 : 22 - 44 * (passT / dur);
+          if (passT > .6 && signText.top === 'Passing') setSign('Express to', sim.at);
+          if (passT >= dur) { passT = -1; passIdx++; passWall.visible = false; if (signText.top === 'Passing') setSign('Express to', sim.at); }
+        }
+      } else if (passWall.visible) passWall.visible = false;
       if (sim.phase === 'brake' || sim.phase === 'stand') station.position.x = (sim.stopAt - sim.dist) * 4.5 * (sim.phase === 'stand' ? 0 : 1);
       else if (sim.phase === 'closing' || sim.phase === 'chime') station.position.x = 0;
       else station.position.x = -sim.dist * 4.5 - 1;
@@ -319,7 +385,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       if (!hold && g.time > quietStraps && g.hero.body.vy > 2 && g.hero.body.y > .5) for (const s of straps) if (Math.abs(s.x - g.hero.body.x) < .4 && Math.abs(s.w) < 2) { s.w += 4 * (Math.random() < .5 ? 1 : -1); sfx.bonk(.2); }
       // Passengers jolt with the train; standees grab straps half a second before the pull.
       // The strip map: the pill runs from the stop he left to the next one through the ride.
-      { const ph2 = sim.phase; const k = ph2 === 'accel' ? .15 * sim.t / R.accel : ph2 === 'cruise' ? .15 + .6 * Math.min(1, sim.t / R.cruise) : ph2 === 'warn' ? .75 + .1 * Math.min(1, sim.t / R.chime) : ph2 === 'brake' ? .85 + .15 * Math.min(1, sim.t / 1.4) : 0;
+      { const ph2 = sim.phase; const k = ph2 === 'accel' ? .15 * sim.t / R.accel : ph2 === 'cruise' ? .15 + .6 * Math.min(1, sim.t / cruiseT) : ph2 === 'warn' ? .75 + .1 * Math.min(1, sim.t / R.chime) : ph2 === 'brake' ? .85 + .15 * Math.min(1, sim.t / 1.4) : 0;
         if (ph2 === 'stand') setMap(sim.at, sim.at, 0); else setMap(rideFrom, sim.at, k); }
       // Rush hour, the last ride home: six more standees ripple with the pull and cushion a throw; at the terminus they
       // part toward the lit door.

@@ -135,6 +135,12 @@ meant to feel like (A), and how that is checked.
 - **M, the strip map (pass 3: the express slider is cut):** a passive strip map over the doors shows where the train
   is on the line. The slider would have saved about 28 s, and only for someone already on the way out; the hurry
   path has the one-page version and the ticket's contact side.
+- **M, choosing a stop (pass 9, the owner's request):** the ticket's station rows are the line. A coral rider stands on
+  the row of the stop the train is heading for; ↑/↓ (or a tap on a row) moves it, A (or a second tap, on "GO") rides
+  there. The train then runs express: the pull-away, the brace and the brake are unchanged, the stops between cross the
+  windows as lit walls with their names ("Passing …" on the door sign), and the cruise stretches to at most 5.5 s.
+  Every stop has an address (`#blibli`, `#moperty`, …): a link starts docked, ticket in hand, two seconds from the
+  stop on the express. The strip map stays passive.
 - **M, the car changes as the day goes on:** the light steps from morning to night; three empty ad frames fill, one
   poster per project visited; a souvenir from each stop rides the luggage rack and obeys the inertia. On ride 1 only,
   the ad panel cycles three intro lines by itself.
@@ -538,3 +544,37 @@ M6 re-checked after the pass, iPhone 13 upright, taps only, sound off: contact s
 **Still open.** A listen by ear on a laptop and a phone (`listen.html`); the passers-by in Moperty and Radjastone use
 the new family but those scenes are otherwise untouched (out of scope); the shop toys' larger moving parts from the art
 plan (a fitting-room concertina, the box's zig-zag spring) are not built.
+
+### Pass 9: choosing a stop (the owner's request)
+
+**Need.** The game is one continuous journey, and that is its point for a first visit. But someone who arrives wanting
+one scene (a returning visitor, someone sent a link, the owner showing it) had to ride from the start, and the cost grows
+with every company added: at 8 stops the 7th would be about 2 minutes away.
+
+**Design (Fable 5.2, xhigh).** What changed since pass 3 cut the express slider: then there were 3 stops and the saving
+was about 28 s for someone leaving; now the cost is linear in the number of stops and the new intent is arriving with a
+destination, which the one-page version cannot serve (it cannot show a scene). What has not changed: the car is the
+wrong place for the control (the strip map is about 130 × 21 px and is only reached after 22 s), so it stays a display.
+
+| Element | M | D | A |
+|---|---|---|---|
+| The ticket's rows | A coral rider (the movable-book pull-tab) on the row of the stop the train is heading for; ↑/↓ or a tap moves it; A or a second tap ("GO ▸") rides there; B puts it away; X and Y unchanged. A terminus row (no holes) closes the line. Rows are 46 units apart on a touch screen (43 px targets on a phone) | The empty hole outlines are the reason to go back; the motive and the control share a row | Discovery stays: you choose where to look, never what you find |
+| The express ride | Same closing, chime, pull-away, brace and brake (the hold-on lesson is untouched); cruise max(4, 1.9 + 0.9·k) s for k stops passed (≤ 5.5 s); each passed stop crosses the windows in 1.0 s as a lit wall in its colour with a cream name plate, a whoosh and a buzz; the sign reads "Express to …", then "Passing …" for 0.6 s (the sound-off twin); tunnel lamps run at ×8 | Picked on the platform: the board flaps to "To Moperty · EXP". Picked while moving: re-routed before the arrival chime. Picked at a stop: the doors tick for 0.5 s and close. Picked while braking: it leaves 1.2 s after the doors open | Sensation: speed you can see; the skipped stops are glimpsed, so the line is still felt |
+| Skipped stops | No holes, posters or souvenirs; they show hollow on the strip map | The ticket keeps saying what is still there to find | Honest progress |
+| Links | `#<stop>` starts docked, ticket in hand, on the express with 2 s to go: the last passed plate crosses, chime, brake (thrown, lesson one), the pop-up, the doors (they wait at a first stop). The address follows him: standing in a stop, the URL is that stop's; in the car or on the platform it is plain. The one-page version links each company to its stop ("Ride to this stop ▸") | Shareable and bookmarkable; the arrival beat (the pop-up) is kept | — |
+
+Rejected (Fable): the departure board as the control (platform only, tiny on a phone, and it is the tutorial voice);
+the strip map or a slider as the control (car only, too small); a ticket machine before the gate (the game's first tab
+would be the skip); a stop menu (more chrome); a link straight into the stop (no arrival, no hold-on; four seconds buy
+both); leaving a stop mid-scene (leaving is walking out); gifted holes for passed stops; locking the skip until one
+full ride.
+
+Measured: a link to `#radjastone` stands at Radjastone 5.9 s after the page starts loading, Moperty's plate crossing on
+the way, and the address is `#radjastone` once he is in the showroom. Picked mid-ride (X, ↓↓, A): passes Blibli and
+Moperty and stands at Radjastone with its own pop-up. Picked on the platform: the board reads "To Moperty · EXP", the
+train passes Blibli. On an iPhone upright: corner, a row (270 × 43 px), the same row again: express set. Regression:
+`tests/scene.mjs blibli` 5 of 5 and the star, `tests/play.mjs` Blibli at 24.2 s and a strap held on ride 2.
+
+Not built yet (P1/P2 in the consult): remembering a returning visitor's ticket (holes, visited) across visits; the
+end card's stub rows as links; the clock by station rather than by ride count; a passed stop's pop-up half-rising and
+blown flat; the pill running right to left for an earlier stop.

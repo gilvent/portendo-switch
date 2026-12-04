@@ -40,7 +40,8 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
     stand.position.set(x1 - 2.6, 0, -1.3); group.add(stand);
     mechs.push({ id: 'visit', x: x1 - 2.6, at: new THREE.Vector3(x1 - 2.6, 2.1, -1), label: `Visit ${st.name} ↗`, use: () => { open(st.url!, '_blank', 'noopener'); } });
   }
-  mechs.push({ id: 'back', x: x1 + .5, reach: 1.2, at: new THREE.Vector3(x1 + .7, 2.5, -1), label: 'Back to the train', up: true, use: g => { g.save.next = (i + 1) % LINE.length; g.emit('reboard', i); } });
+  let here: Game | null = null;
+  mechs.push({ id: 'back', x: x1 + .5, reach: 1.2, at: new THREE.Vector3(x1 + .7, 2.5, -1), label: () => (here?.save.dest != null ? `Express to ${LINE[here.save.dest].name}` : 'Back to the train'), up: true, use: g => { g.save.next = (i + 1) % LINE.length; g.emit('reboard', i); } });
   // The secret: once every marked hole here is punched, its corner glints now and then.
   const round = ROWS.find(r => r.id === st.id)?.round ?? 0;
   const glint = new THREE.Mesh(new THREE.OctahedronGeometry(.09), new THREE.MeshBasicMaterial({ color: '#fff7c2' }));
@@ -48,6 +49,7 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
   return {
     id: `stop-${st.id}`, group, lane: { x0: -1.4, x1: x1 + .9, z: 0 }, solids: [], mechs,
     enter(g: Game) {
+      here = g;
       g.hero.place(-1.4, 0, 1); g.hero.body.vx = 3; g.stage.scene.background = new THREE.Color(look.sky);
       if (!g.save.visited.includes(st.id)) g.save.visited.push(st.id);
       parts.forEach(p => p.enter?.(g));

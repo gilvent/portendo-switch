@@ -127,5 +127,6 @@ export class Shell {
     await wait(900);
     this.root.classList.remove('undocking');
   }
-  setDocked() { this.mode = 'docked'; this.root.dataset.mode = 'docked'; this.place(); }
+  // Starting docked (a link, a test): no grow from the console's slot, it is simply full size.
+  setDocked() { this.screen.style.transition = 'none'; this.mode = 'docked'; this.root.dataset.mode = 'docked'; this.place(); void this.screen.offsetWidth; requestAnimationFrame(() => (this.screen.style.transition = '')); }
 }

@@ -32,15 +32,29 @@ function targets(r: Row, x: number, y: number, step: number, R = 7.5) {
   }
   return { print, holes, x };
 }
-export function front(person: { name: string; trade: string }, rows: Row[], o: { bite?: boolean } = {}) {
-  const W = 380, H = 236, PX = 286, id = `tk${uid++}`;
+// The front's height for n rows at a pitch (26 on a mouse, 46 on a finger so each row is a thumb's target).
+export const frontH = (n: number, pitch = 26) => 126 + (n - 1) * pitch + 32;
+// The front. `pick` is the row the rider (a coral pull-tab clipped over the left edge) stands on: the stop the train
+// will go to; `armed` grows it into "GO" (a finger picked the row; a second tap rides). A row with no holes is the
+// terminus.
+export function front(person: { name: string; trade: string }, rows: Row[], o: { bite?: boolean; pitch?: number; pick?: number | null; armed?: boolean } = {}) {
+  const pitch = o.pitch ?? 26, W = 380, H = frontH(rows.length, pitch), PX = 286, id = `tk${uid++}`;
   let holes = '', print = '';
   rows.forEach((r, i) => {
-    const y = 126 + i * 26, t = targets(r, PX - 22, y, 21);
-    print += `<text x="20" y="${y + 4.5}" font-size="13" font-weight="500" fill="${INK}">${r.label}</text>` + t.print;
-    print += `<line x1="${20 + r.label.length * 7.4 + 8}" y1="${y}" x2="${t.x + 6}" y2="${y}" stroke="#d9c9a6" stroke-width="1.4" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+    const picked = o.pick === i, y = 126 + i * pitch, lx = picked && o.armed ? 70 : 34;
+    if (picked) print += `<rect x="0" y="${y - Math.min(13, pitch / 2 - 1)}" width="${PX}" height="${Math.min(26, pitch - 2)}" fill="#f3e2c2"/>`;
+    print += `<text x="${lx}" y="${y + 4.5}" font-size="13" font-weight="${picked ? 700 : 500}" fill="${INK}">${r.label}</text>`;
+    if (!r.round && !r.star) { print += `<text x="${PX - 18}" y="${y + 4}" font-size="11" font-weight="500" fill="#9a8f78" text-anchor="end">end of the line</text>`; return; }
+    const t = targets(r, PX - 22, y, 21);
+    print += t.print + `<line x1="${lx + r.label.length * 7.4 + 8}" y1="${y}" x2="${t.x + 6}" y2="${y}" stroke="#d9c9a6" stroke-width="1.4" stroke-dasharray="1 5" stroke-linecap="round"/>`;
     holes += t.holes;
   });
+  let rider = '';
+  if (o.pick != null) {
+    const y = 126 + o.pick * pitch, w = o.armed ? 64 : 27, h = 18;
+    rider = `<g><path d="M-4 ${y - h / 2}H${w - h / 2}a${h / 2} ${h / 2} 0 0 1 0 ${h}H-4Z" fill="${CORAL}"/>
+      ${o.armed ? `<text x="${w - 30}" y="${y + 4.3}" font-size="12" font-weight="700" fill="${CREAM}" text-anchor="middle">GO ▸</text>` : `<path d="M8 ${y - 5}l6 5l-6 5M14 ${y - 5}l6 5l-6 5" fill="none" stroke="${CREAM}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`}</g>`;
+  }
   const sheet = outline(W, H, { perf: PX, bite: o.bite ? 52 : 0 }) + holes;
   return `<svg class="tkp" viewBox="0 0 ${W} ${H}" role="img" aria-label="Day pass: ${person.name}, ${person.trade}">${grain(id + 'g')}
     <path d="${sheet}" fill="${CREAM}" fill-rule="evenodd"/>
@@ -51,21 +65,21 @@ export function front(person: { name: string; trade: string }, rows: Row[], o: {
       <text x="20" y="20" font-size="11.5" font-weight="600" letter-spacing="1.6" fill="${CREAM}">MRT · DAY PASS</text>
       <text x="20" y="66" font-size="29" font-weight="700" fill="${INK}">${person.name}</text>
       <text x="20" y="87" font-size="13.5" font-weight="500" fill="#62676f">${person.trade}</text>
-      ${print}
+      ${print}${rider}
       <line x1="${PX}" y1="10" x2="${PX}" y2="${H - 10}" stroke="${CREAM}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>
-      ${stub((PX + W) / 2 + 2, 'for contact')}
+      ${stub((PX + W) / 2 + 2, 'for contact', H)}
       <rect width="${W}" height="${H}" filter="url(#${id}g)" opacity=".5"/>
     </g></svg>`;
 }
-function stub(cx: number, line: string) {
-  return `<g fill="${CREAM}" text-anchor="middle" transform="translate(${cx} 0)">
+function stub(cx: number, line: string, H = 236) {
+  return `<g fill="${CREAM}" text-anchor="middle" transform="translate(${cx} ${((H - 236) / 2).toFixed(1)})">
     <text y="22" font-size="10" font-weight="600" letter-spacing="1.2">No. 0042</text>
     <g transform="translate(0 112)"><path d="M-20 -8a22 22 0 0 1 38 -6M20 8a22 22 0 0 1 -38 6" fill="none" stroke="${CREAM}" stroke-width="5" stroke-linecap="round"/><path d="M22 -24v13h-13zM-22 24v-13h13z"/></g>
     <text y="170" font-size="15" font-weight="700">FLIP</text><text y="187" font-size="11" font-weight="500">${line}</text></g>`;
 }
 // The contact side: the same sheet turned over (the stub on the left), no holes, so the links stay legible.
-export function back(o: { bite?: boolean } = {}) {
-  const W = 380, H = 236, PX = 94, id = `tk${uid++}`;
+export function back(o: { bite?: boolean; H?: number } = {}) {
+  const W = 380, H = o.H ?? 236, PX = 94, id = `tk${uid++}`;
   const sheet = outline(W, H, { perf: W - PX, bite: o.bite ? W - 52 : 0 });
   return `<svg class="tkp" viewBox="0 0 ${W} ${H}" aria-hidden="true">${grain(id + 'g')}
     <path d="${sheet}" fill="${CREAM}" transform="translate(${W} 0) scale(-1 1)"/>
@@ -73,7 +87,7 @@ export function back(o: { bite?: boolean } = {}) {
     <g clip-path="url(#${id}c)" font-family="Fredoka, sans-serif">
       <rect x="0" y="0" width="${PX}" height="${H}" fill="${CORAL}"/>
       <line x1="${PX}" y1="10" x2="${PX}" y2="${H - 10}" stroke="${CREAM}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>
-      ${stub(PX / 2, 'for ticket')}
+      ${stub(PX / 2, 'for ticket', H)}
       <rect width="${W}" height="${H}" filter="url(#${id}g)" opacity=".5"/>
     </g></svg>`;
 }

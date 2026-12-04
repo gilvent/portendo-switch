@@ -23,4 +23,4 @@ document.getElementById('page')!.innerHTML = `
   ${LINE.filter(s => WORK[s.id]).map(s => `<section style="--c:${s.color}"><h2>${s.name}</h2><p class="role">${s.role}</p>
     ${WORK[s.id].facts.map(f => `<p>${f}</p>`).join('')}
     ${WORK[s.id].stack.length ? `<p class="stack">${WORK[s.id].stack.map(t => `<span>${t}</span>`).join('')}</p>` : ''}
-    ${s.url ? `<p><a href="${s.url}" target="_blank" rel="noopener">Visit ${s.name} ↗</a></p>` : ''}</section>`).join('')}`;
+    <p>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">Visit ${s.name} ↗</a> · ` : ''}<a href="./#${s.id}">Ride to this stop ▸</a></p></section>`).join('')}`;

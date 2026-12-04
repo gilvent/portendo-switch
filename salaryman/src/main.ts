@@ -12,6 +12,7 @@ import { EndCard } from './game/card.ts';
 const sceneFor = (i: number) => (i === 3 ? home() : [blibli, moperty, radjastone][i](i));
 import { sfx } from './game/sfx.ts';
 import { mark, rec } from './core/audio.ts';
+import { LINE } from './game/content.ts';
 import { Ticket } from './game/ticket.ts';
 
 const shell = new Shell(document.getElementById('app')!);
@@ -38,7 +39,17 @@ const params = new URLSearchParams(location.search);
 const at = params.get('at');
 if (at) { shell.setDocked(); game.save.ticket = true; if (at === 'car') { if (params.get('next')) game.save.next = +params.get('next')!; void game.go(car, params.get('next') ? 'stop' : 'platform', false); } else { const i = ['blibli', 'moperty', 'radjastone', 'home'].indexOf(at); game.save.next = Math.max(0, i); void game.go(sceneFor(Math.max(0, i)), null, false); }
   if (params.get('next')) game.save.next = +params.get('next')!; }
-else void game.go(platform(), null, false);
+else if (LINE.some(l => `#${l.id}` === location.hash)) {
+  // A link to a stop (#moperty): ticket in hand, already riding the express, two seconds from the doors.
+  shell.setDocked(); game.save.ticket = true; game.save.dest = LINE.findIndex(l => `#${l.id}` === location.hash); void game.go(car, 'link', false);
+} else void game.go(platform(), null, false);
+// Every stop has an address: standing in one, the URL says where (copy it to share the scene); a new address reloads.
+game.listeners.add((e, d) => {
+  if (e !== 'place' || params.get('at')) return;
+  const id = String(d), here = id.startsWith('stop-') ? `#${id.slice(5)}` : '';
+  if (location.hash !== here) history.replaceState(null, '', location.pathname + location.search + here);
+});
+addEventListener('hashchange', () => location.reload());
 startLoop(dt => game.update(dt), dt => game.render(dt));
 (window as unknown as { __game: Game }).__game = game;
 // The listening harness reads the log of a recorded run (?rec), with the game's own events as marks.

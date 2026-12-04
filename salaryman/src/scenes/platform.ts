@@ -41,10 +41,10 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const signSwing = new Spring(0, 30, 1.6);
   // The departure board: the only tutorial voice.
   const board = new THREE.Group(); board.position.set(3.4, 4.2, -1.5);
-  let boardText = ['', ''];
+  let boardText = ['', ''], boardTo = `To ${LINE[0].name}`;
   const boardCard = card(3.6, 1.05, (g, W, H) => {
     rrect(g, 0, 0, W, H, 12, '#1d2026');
-    label(g, `To ${LINE[0].name}`, 20, H * .3, H * .24, '#f6b73c', 'left', 600); label(g, 'MRT', W - 20, H * .3, H * .18, '#f6b73c', 'right', 700);
+    label(g, boardTo, 20, H * .3, H * .24, '#f6b73c', 'left', 600, W * .72); label(g, 'MRT', W - 20, H * .3, H * .18, '#f6b73c', 'right', 700);
     label(g, boardText[0], 20, H * .68, H * .25, '#ffd27a', 'left', 600);
     // The board's A is the console's A: a coral disc, so colour ties the board, the prompt and the button with sound off.
     const m = /^A(?::\s*(.*))?$/.exec(boardText[1]);
@@ -99,7 +99,8 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const door: Mech = { id: 'door', x: P.doorX, reach: 1.1, at: new THREE.Vector3(P.doorX, 2.3, -1), label: 'Board', up: true, on: () => train.state === 'open', use: g => void board_(g) };
   const tap: Mech = { id: 'gate', x: P.gateX - .55, reach: 1, at: new THREE.Vector3(P.gateX, 1.6, 0), label: 'Tap in', on: () => !called, use: g => openGate(g) };
   let boarding = false, noTicket = false;
-  const onEv = (e: string) => { if (e === 'no-ticket') noTicket = true; };
+  // A stop picked on the ticket flaps onto the board's top line.
+  const onEv = (e: string, d?: unknown) => { if (e === 'no-ticket') noTicket = true; if (e === 'dest') { boardTo = d == null ? `To ${LINE[0].name}` : `To ${LINE[d as number].name} · EXP`; boardCard.redraw(); sfx.paper(); } };
   const self = {
     id: 'platform', group, lane: { x0: -7.4, x1: 7.4, z: 0 }, solids: [gateSolid] as Solid[], mechs: [tap, door], train,
     enter(g: Game) { g.listeners.add(onEv); g.hero.place(-6.6, 0, 1); g.stage.scene.background = new THREE.Color('#2a2e35'); say('Walk to the gate', input.source === 'touch' ? 'tap floor' : '→'); },

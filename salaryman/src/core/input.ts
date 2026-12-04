@@ -1,18 +1,18 @@
 // One set of verbs, whatever the hands are on: keyboard, a gamepad, the on-screen console, or a finger on the scene.
 // Rules read `move`, `a`, `b`; `sway` is the right stick (free juice: he tips and stretches by hand); the console reads `held` to press its own buttons down so a player sees their hands.
-export type Button = 'A' | 'B' | 'X' | 'Y' | 'UP';
+export type Button = 'A' | 'B' | 'X' | 'Y' | 'UP' | 'DOWN';
 export type Source = 'keys' | 'pad' | 'touch';
 const MOVE: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1]
 };
-const BTN: Record<string, Button> = { Space: 'A', Enter: 'A', KeyZ: 'A', KeyJ: 'A', Escape: 'B', KeyK: 'B', Backspace: 'B', KeyX: 'X', KeyL: 'X', KeyC: 'Y', KeyY: 'Y', ArrowUp: 'UP', KeyW: 'UP' };
+const BTN: Record<string, Button> = { Space: 'A', Enter: 'A', KeyZ: 'A', KeyJ: 'A', Escape: 'B', KeyK: 'B', Backspace: 'B', KeyX: 'X', KeyL: 'X', KeyC: 'Y', KeyY: 'Y', ArrowUp: 'UP', KeyW: 'UP', ArrowDown: 'DOWN', KeyS: 'DOWN' };
 // The right stick on keys: Q and E tip him, R and F stretch and slouch.
 const SWAY: Record<string, [number, number]> = { KeyQ: [-1, 0], KeyE: [1, 0], KeyR: [0, -1], KeyF: [0, 1] };
 
 export class Input {
   move = { x: 0, z: 0 };
-  held = { A: false, B: false, X: false, Y: false, UP: false };
+  held = { A: false, B: false, X: false, Y: false, UP: false, DOWN: false };
   sway = { x: 0, y: 0 };
   // A phone starts as touch, so the board's first words name a tap, not an arrow key.
   source: Source = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
@@ -22,7 +22,7 @@ export class Input {
   private edges: Button[] = [];
   private stick = { x: 0, z: 0 };
   private stick2 = { x: 0, y: 0 };
-  private padPrev = { A: false, B: false, X: false, Y: false };
+  private padPrev = { A: false, B: false, X: false, Y: false, UP: false, DOWN: false };
   private listeners: ((b: Button) => void)[] = [];
   enabled = true;
 
@@ -37,11 +37,11 @@ export class Input {
       if (SWAY[e.code]) { this.keys.add(e.code); return; }
       this.source = 'keys';
       if (b && !e.repeat) this.press(b);
-      if (b && b !== 'UP') return;
+      if (b && b !== 'UP' && b !== 'DOWN') return;
       if (MOVE[e.code]) { this.keys.add(e.code); this.target = null; }
     });
     addEventListener('keyup', e => { const b = BTN[e.code]; if (b) this.release(b); this.keys.delete(e.code); });
-    addEventListener('blur', () => { this.keys.clear(); this.held = { A: false, B: false, X: false, Y: false, UP: false }; this.stick = { x: 0, z: 0 }; this.stick2 = { x: 0, y: 0 }; });
+    addEventListener('blur', () => { this.keys.clear(); this.held = { A: false, B: false, X: false, Y: false, UP: false, DOWN: false }; this.stick = { x: 0, z: 0 }; this.stick2 = { x: 0, y: 0 }; });
   }
   onPress(f: (b: Button) => void) { this.listeners.push(f); }
   press(b: Button) { if (this.held[b]) return; this.held[b] = true; this.edges.push(b); this.listeners.forEach(f => f(b)); }
@@ -62,8 +62,8 @@ export class Input {
       x += ax + dx; z += az + dz;
       const rx = Math.abs(p.axes[2] ?? 0) > .25 ? p.axes[2] : 0, ry = Math.abs(p.axes[3] ?? 0) > .25 ? p.axes[3] : 0;
       sx += rx; sy += ry;
-      const now = { A: !!p.buttons[0]?.pressed, B: !!p.buttons[1]?.pressed, X: !!p.buttons[2]?.pressed, Y: !!p.buttons[3]?.pressed };
-      for (const k of ['A', 'B', 'X', 'Y'] as const) {
+      const now = { A: !!p.buttons[0]?.pressed, B: !!p.buttons[1]?.pressed, X: !!p.buttons[2]?.pressed, Y: !!p.buttons[3]?.pressed, UP: !!p.buttons[12]?.pressed || p.axes[1] < -.6, DOWN: !!p.buttons[13]?.pressed || p.axes[1] > .6 };
+      for (const k of ['A', 'B', 'X', 'Y', 'UP', 'DOWN'] as const) {
         if (now[k] && !this.padPrev[k]) { this.source = 'pad'; this.press(k); } else if (!now[k] && this.padPrev[k]) this.release(k);
       }
       this.padPrev = now;
