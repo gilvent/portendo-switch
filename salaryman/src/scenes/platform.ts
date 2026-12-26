@@ -156,7 +156,6 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
     sfx.beep(); gateSpring.kick(6);
     [60, 130, 200, 270].forEach(ms => setTimeout(() => noise({ d: .05, f: 3000, q: 1.5, v: .12 }), ms));
     g.save.ticket = true; g.emit('ticket-print', new THREE.Vector3(P.gateX, 1.15, -.75));
-    g.punch('line', 'ticket', false, 750);
     setTimeout(() => g.caption('Tap in. Coffee can wait.', new THREE.Vector3(P.gateX, 2.2, 0)), 1300);
     say('Train arriving', '');
     setTimeout(() => { train.state = 'arriving'; train.t = 0; }, 1400);

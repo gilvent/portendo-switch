@@ -32,8 +32,9 @@ game.listeners.add((e, d) => {
   if (e === 'tap-out') ticket.take();
   // The card lands 250 ms after the clack, as the console overshoots: no dead air between the lamps going out and the card.
   if (e === 'end') setTimeout(() => { sfx.whoosh(.6, 2400, 400); void shell.undock(() => { ticket.el.hidden = true; sfx.clack(.7); setTimeout(() => card.show(), reducedMotion ? 0 : 250); }); }, 400);
+  // Ride again: the same console, a new morning. What he won and what he took home stay his.
+  if (e === 'again') { Object.assign(game.save, { ticket: false, next: 0, dest: null }); ticket.renew(); void game.go(platform(), null); }
 });
-void ticket;
 const params = new URLSearchParams(location.search);
 // ?at=car or ?at=blibli: start docked, somewhere down the line (for testing and deep links).
 const at = params.get('at');
@@ -52,5 +53,7 @@ game.listeners.add((e, d) => {
 addEventListener('hashchange', () => location.reload());
 startLoop(dt => game.update(dt), dt => game.render(dt));
 (window as unknown as { __game: Game }).__game = game;
+// A fresh copy of the stop he stands at, for the tests that play a toy many times.
+(window as unknown as { __scene: () => ReturnType<typeof sceneFor> }).__scene = () => sceneFor(LINE.findIndex(l => `stop-${l.id}` === game.place.id));
 // The listening harness reads the log of a recorded run (?rec), with the game's own events as marks.
 if (rec.on) { (window as unknown as { __rec: typeof rec; __mark: typeof mark }).__rec = rec; (window as unknown as { __mark: typeof mark }).__mark = mark; game.listeners.add(e => { if (e !== 'hit') mark(`ev:${e}`); }); }

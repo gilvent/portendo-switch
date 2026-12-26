@@ -14,7 +14,7 @@ import type { Solid } from '../game/body.ts';
 // The terminus: the line surfaces at its last stop, late. The last train leaves behind him and uncovers the town at
 // night; he walks through pools of lamp light to the gate, which keeps the ticket; the station puts its lamps out
 // after him and he is lit by the doorway home. Then the console comes out of the dock with his card on it.
-// The day comes home with him: No. 7's key makes the doorway No. 7's, and the lamp he bought at Blibli.com stands in its
+// The day comes home with him: No. 7's key makes the doorway No. 7's, and the lamp he won at Blibli.com stands in its
 // window and comes on last, in the colour he picked. Without them the doorway is simply warm.
 // Rule for the light: lamps hang in front of the paper, so the faces are lit.
 const basic = (c: string) => new THREE.MeshBasicMaterial({ color: c });
@@ -93,7 +93,7 @@ export function home(): Place {
   const self: Place = {
     id: 'home', group, lane: { x0: -7, x1: 7.2, z: 0 }, solids: [gateSolid], mechs: [tapOut],
     enter(g: Game) {
-      hasLamp = g.save.parcels.includes('blibli') && !!g.save.lamp; lampM.visible = hasLamp;
+      hasLamp = !!g.save.lamp; lampM.visible = hasLamp;
       if (hasLamp) lampM.setColor(g.save.lamp!);
       no7.visible = g.save.parcels.includes('moperty');
       if (no7.visible) { key = keyModel(.5); key.position.set(.32, .5, .06); g.hero.wear.add(key); g.hero.swingers.push(key); }

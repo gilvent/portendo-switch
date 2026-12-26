@@ -1,4 +1,4 @@
-// The pace of a stop: how long each toy's show runs against the walk to the next one, and whether anything goes off
+// The pace of a stop: how long each toy's show runs once it is won, against the walk to the next one, and whether anything goes off
 // without being asked. The clock is stepped by hand. `node tests/pace.mjs [url]`
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -22,12 +22,14 @@ await Promise.all(['blibli', 'moperty'].map(async at => {
     const toys = G.place.mechs.filter(m => m.id !== 'visit' && m.id !== 'back').sort((a, z) => a.x - z.x), stand = G.place.mechs.find(m => m.id === 'visit').x;
     const rows = [];
     for (let i = 0; i < toys.length; i++) {
-      const m = toys[i]; G.hero.place(m.x, 0, 1); await run(() => true, .5); await run(() => m.on && !m.on());
-      G.useMech(m); await step();
-      // The show: until the toy can be used again, or he has his body back, whichever is later.
-      const show = await run(() => (m.on && !m.on() && !(m.id === 'till' && G.save.parcels.length)) || G.hero.frozen);
+      const m = toys[i]; G.hero.place(m.x, 0, 1); await run(() => true, .5);
+      G.useMech(m); let down = null, wait = 0;
+      const press = () => { const T = G.trial; if (down && !(T?.hold && T.want === down)) { I.release(down); down = null; } if (T && !down && T.want && ++wait > (T.beat ? 1 : 18)) { wait = 0; down = T.want; I.press(down); } };
+      const play = await run(() => { press(); return !!G.trial; }, 30); if (down) I.release(down);
+      // The show: what goes on by itself once his hands are free again.
+      const show = await run(() => G.anims.list.length > 0);
       const walk = ((toys[i + 1]?.x ?? stand) - m.x) / WALK;
-      rows.push({ toy: m.id, show: +show.toFixed(2), walkToNext: +walk.toFixed(2), ratio: +(walk / Math.max(.01, show)).toFixed(2) });
+      rows.push({ toy: m.id, won: G.save.holes.some(h => h.endsWith('/' + m.id)), hands: +play.toFixed(2), show: +show.toFixed(2), walkToNext: +walk.toFixed(2), ratio: +(walk / Math.max(.01, show)).toFixed(2) });
     }
     return { unasked, rows };
   });

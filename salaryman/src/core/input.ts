@@ -25,6 +25,16 @@ export class Input {
   private padPrev = { A: false, B: false, X: false, Y: false, UP: false, DOWN: false };
   private listeners: ((b: Button) => void)[] = [];
   enabled = true;
+  // While a toy is a trial (2 or 4 buttons up), the letters on the buttons are the letters on the keys, the arrows are
+  // the two hands of a two-button one, and nothing walks him.
+  pads: 0 | 2 | 4 = 0;
+  private downs = new Map<string, Button>();
+  private padKey(e: KeyboardEvent): Button | undefined {
+    const l = e.key.toUpperCase();
+    if (l === 'X' || l === 'Y' || l === 'A' || l === 'B') return l;
+    if (this.pads === 2 && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return e.code === 'ArrowLeft' ? 'X' : 'A';
+    return MOVE[e.code] ? undefined : BTN[e.code];
+  }
 
   constructor() {
     addEventListener('keydown', e => {
@@ -32,6 +42,10 @@ export class Input {
       if ((e.target as HTMLElement)?.closest?.('input,textarea')) return;
       // On a focused link or button (the card at the end), Enter and Space do what they do on the web.
       if ((e.code === 'Enter' || e.code === 'Space') && (e.target as HTMLElement)?.closest?.('a,button')) return;
+      if (this.pads) {
+        const b = this.padKey(e); if (!b) return;
+        e.preventDefault(); this.source = 'keys'; if (!e.repeat) { this.downs.set(e.code, b); this.press(b); } return;
+      }
       const b = BTN[e.code];
       if (MOVE[e.code] || b || SWAY[e.code]) e.preventDefault();
       if (SWAY[e.code]) { this.keys.add(e.code); return; }
@@ -40,7 +54,7 @@ export class Input {
       if (b && b !== 'UP' && b !== 'DOWN') return;
       if (MOVE[e.code]) { this.keys.add(e.code); this.target = null; }
     });
-    addEventListener('keyup', e => { const b = BTN[e.code]; if (b) this.release(b); this.keys.delete(e.code); });
+    addEventListener('keyup', e => { const b = this.downs.get(e.code) ?? BTN[e.code]; this.downs.delete(e.code); if (b) this.release(b); this.keys.delete(e.code); });
     addEventListener('blur', () => { this.keys.clear(); this.held = { A: false, B: false, X: false, Y: false, UP: false, DOWN: false }; this.stick = { x: 0, z: 0 }; this.stick2 = { x: 0, y: 0 }; });
   }
   onPress(f: (b: Button) => void) { this.listeners.push(f); }

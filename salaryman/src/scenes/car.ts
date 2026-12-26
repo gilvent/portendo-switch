@@ -411,9 +411,6 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         const st = straps.reduce((a, b) => (Math.abs(b.x - g.hero.body.x) < Math.abs(a.x - g.hero.body.x) ? b : a));
         g.pins.show('holdhint', `<div class="prompt">${input.source === 'touch' ? '<b class="tap"></b>Tap: hold on' : '<b>A</b>Hold on'}</div>`, new THREE.Vector3(st.x, R.railY - R.strapL + .2, .1), 'pin');
       } else g.pins.hide('holdhint');
-      // Until he has landed one, the strap he hangs from says when to let go.
-      if (hold && canLetGo(.1) && g.save.landings === 0) g.pins.show('letgo', `<div class="prompt">${input.source === 'touch' ? '<b class="tap"></b>Tap: let go' : '<b>A</b>Let go'}</div>`, new THREE.Vector3(hold.x, R.railY - R.strapL + .2, .1), 'pin');
-      else g.pins.hide('letgo');
       for (const s of standees) {
         const want = holdWindow() ? 1 : 0;
         s.hold += (want - s.hold) * Math.min(1, dt * 10);
@@ -451,8 +448,8 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
     g.hero.squash.x = .72; sfx.land(.7); g.stage.nudge(0, -.12); g.fx.puff(0, 0, .1, 7, .7);
     if (sim.phase === 'stand') doorOpen = 1;
     g.save.holds++; const first = g.save.landings++ === 0;
-    g.punch('line', 'hold', false, 120);
-    if (g.punch('line', 'land', true, 420)) g.caption('And that is my stop.', new THREE.Vector3(-2.6, 2.45, .1));  // beside the doors' own prompt
+    g.punch('line', 'hold', 120);
+    if (g.punch('line', 'land', 420)) g.caption('And that is my stop.', new THREE.Vector3(-2.6, 2.45, .1));  // beside the doors' own prompt
     clapped = true; standees.forEach(s => (s.cheer = .4)); everyone().forEach(c => c.moment('cheer', first ? 2 : 1.5)); setTimeout(() => sfx.clap(), 200); if (!first) setTimeout(() => sfx.clap(), 560);
     g.emit('land');
   }
@@ -460,7 +457,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
     if (hold && held) {
       g.save.holds++; if (sim.phase === 'stand') heldBrake = true;
       g.hero.hang = null; g.hero.kick(0, 4.5); hold = null; sfx.jump(); buzz(8); quietStraps = g.time + .6;
-      if (g.punch('line', 'hold', false, 120)) { g.say('Held on. Like a local.'); }
+      if (g.punch('line', 'hold', 120)) { g.say('Held on. Like a local.'); }
       if (!clapped) { clapped = true; standees.forEach(s => (s.cheer = .4)); everyone().forEach(c => c.moment('cheer', 1.5)); setTimeout(() => sfx.clap(), 500); }
     }
     held = false;

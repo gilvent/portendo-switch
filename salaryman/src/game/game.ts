@@ -10,11 +10,12 @@ import { sfx } from './sfx.ts';
 import type { Mech, Place } from './place.ts';
 import { LINE, type StationId } from './content.ts';
 import { Anims } from './mech.ts';
+import { Trial } from './trial.ts';
 
 // The run of one visit: where he is, what he has punched, how far the train has got.
 export type Save = {
   ticket: boolean;
-  holes: string[];          // `${row}/${id}`, in the order punched
+  holes: string[];          // the stars won, `${row}/${id}`, in the order punched
   rides: number;            // rides started
   next: number;             // index in LINE of the station the train is heading for
   visited: StationId[];
@@ -32,6 +33,9 @@ export class Game {
   busy = false;               // a transition is playing: input waits
   time = 0;
   anims = new Anims();
+  // A toy he is in the middle of (it has the buttons until it is won or lost).
+  trial: Trial | null = null;
+  begin(count: 2 | 4, stand?: number) { this.trial?.end(); this.near = null; this.trial = new Trial(this, count, stand); return this.trial; }
   private pendingUse: Mech | null = null;
   private ray = new THREE.Raycaster();
   listeners = new Set<(e: string, d?: unknown) => void>();
@@ -54,8 +58,9 @@ export class Game {
   async go(next: Place, from: string | null, turn = true) {
     this.busy = true;
     if (turn && this.place) { sfx.fold(); await this.wipe.close(); }
-    if (this.place) { this.place.exit?.(this); this.stage.scene.remove(this.place.group); }
-    this.anims.clear(); this.pins.clear(); this.near = null; this.pendingUse = null; input.target = null; this.lineEnds = 0; this.nextLine = null;
+    const old = this.place;
+    if (old) { old.exit?.(this); this.stage.scene.remove(old.group); }
+    this.trial?.end(); this.anims.clear(); this.pins.clear(); this.near = null; this.pendingUse = null; input.target = null; this.lineEnds = 0; this.nextLine = null;
     this.hero.hang = null; this.hero.frozen = false; this.hero.thin = 0; this.hero.group.visible = true; this.hero.push = 0; this.hero.grip = 1;
     this.place = next;
     this.stage.resetLight();
@@ -65,14 +70,19 @@ export class Game {
     if (turn) { sfx.paper(); await this.wipe.open(); }
     this.busy = false;
     this.emit('place', next.id);
+    // A stop is built afresh each visit, and coming back is the way to try again, so the old one's paper is let go.
+    if (old && old !== next) old.group.traverse(o => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      m.geometry.dispose(); for (const x of [m.material].flat() as THREE.MeshStandardMaterial[]) { x.map?.dispose(); x.dispose(); }
+    });
   }
-  // Punch a hole in the ticket, once.
-  // The hole is recorded at once, but heard and seen a beat later, after the toy's own snap: snap, ka-chunk, line.
-  punch(row: string, id: string, star = false, delay = 160) {
-    const key = `${row}/${id}${star ? '*' : ''}`;
+  // A star punched in the ticket, once: something he won, never something he only touched.
+  // The star is recorded at once, but heard and seen a beat later, after the toy's own snap: snap, ka-chunk, line.
+  punch(row: string, id: string, delay = 160) {
+    const key = `${row}/${id}`;
     if (this.save.holes.includes(key)) return false;
     this.save.holes.push(key);
-    setTimeout(() => { sfx.punch(star); this.stage.nudge(0, -.14); this.freeze = .05; this.emit('punch', { row, id, star }); }, delay);
+    setTimeout(() => { sfx.punch(true); this.stage.nudge(0, -.14); this.freeze = .05; this.emit('punch', { row, id }); }, delay);
     return true;
   }
   // A held frame: the rules stop for a moment while the picture goes on (a stop-motion hit).
@@ -102,6 +112,7 @@ export class Game {
   private press(b: Button) {
     if (this.modal?.(b)) return;
     if (this.busy || !this.place) return;
+    if (this.trial) { this.trial.press(b); return; }
     // The left hand is the ticket: X brings it up and flips it, Y goes straight to his contact side. Before the gate
     // has printed one, the gate answers (its reader's tab wiggles): that is where tickets come from.
     if (b === 'X' || b === 'Y') { if (!this.save.ticket) { sfx.near(); this.emit('no-ticket'); return; } this.emit(b === 'X' ? 'ticket' : 'contact'); return; }
@@ -115,7 +126,7 @@ export class Game {
   // Working a mechanism leans the camera in (§2.8): the toy and his line in one glance.
   pushUntil = 0;
   useMech(m: Mech) {
-    this.hero.release(); this.pushUntil = this.time + (m.push ?? .6);
+    this.hero.release(); this.pushUntil = this.time + .6;
     m.use(this);
   }
   // A finger on the scene walks him there; on a mechanism, he works it when he arrives.
@@ -125,6 +136,13 @@ export class Game {
     const r = this.shell.screen.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     input.source = 'touch';
+    // In a two-button trial each half of the screen is that hand's button.
+    if (this.trial) {
+      if (this.trial.count !== 2) return;
+      const b = sx < r.width / 2 ? 'X' : 'A', id = e.pointerId; input.press(b);
+      const up = (u: PointerEvent) => { if (u.pointerId !== id) return; input.release(b); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+      addEventListener('pointerup', up); addEventListener('pointercancel', up); return;
+    }
     // A place may claim the tap first (the car: a tap in the hold window grabs a strap, wherever the finger lands).
     if ((this.place as Place & { onTap?: (g: Game) => boolean }).onTap?.(this)) return;
     // Mechanisms first: a tap near one's prompt point.
@@ -176,11 +194,12 @@ export class Game {
     for (const h of hits) this.emit('hit', h);
     if (this.pendingUse && this.near === this.pendingUse && !input.target) { this.useMech(this.pendingUse); this.pendingUse = null; }
     if (this.nextLine && performance.now() >= this.lineEnds) { const l = this.nextLine; this.nextLine = null; this.say(l.text, l.ms); }
+    this.trial?.update(dt);
     this.anims.update(dt);
     p.update(dt, this);
     // What is in reach: the nearest enabled mechanism.
     let near: Mech | null = null, nd = Infinity;
-    if (!this.busy && !this.hero.hang) for (const m of p.mechs) {
+    if (!this.busy && !this.trial && !this.hero.hang) for (const m of p.mechs) {
       if (m.on && !m.on()) continue;
       const d = Math.abs(m.x - this.hero.body.x);
       if (d < (m.reach ?? 1.3) && d < nd) { nd = d; near = m; }

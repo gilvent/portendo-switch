@@ -17,11 +17,11 @@ export const LINE: Station[] = [
   { id: 'moperty', name: 'Moperty', color: '#3f51b5', role: 'My own product, start to finish', line: 'Homes for sale and rent around my hometown.', pin: 'Homes for sale and for rent around my hometown. My own product.', url: 'https://moperty.id', jingle: [587, 740, 880] },
   { id: 'home', name: 'Alvaro L.', color: '#35b58a', role: 'Terminus', line: 'End of the line. Thanks for riding.', jingle: [784, 988, 1175] }
 ];
-// The ticket's rows: how many round holes (facts) and star holes (secrets) each station holds.
-export const ROWS: { id: 'line' | StationId; label: string; round: number; star: number }[] = [
-  { id: 'line', label: 'Line', round: 2, star: 1 },
-  { id: 'blibli', label: 'Blibli.com', round: 5, star: 1 },
-  { id: 'moperty', label: 'Moperty', round: 4, star: 1 }
+// The ticket's rows: how many stars there are to win at each place. The count is all the ticket says about them.
+export const ROWS: { id: 'line' | StationId; label: string; stars: number }[] = [
+  { id: 'line', label: 'Line', stars: 2 },
+  { id: 'blibli', label: 'Blibli.com', stars: 6 },
+  { id: 'moperty', label: 'Moperty', stars: 5 }
 ];
 // The ad panel's three intro lines, which cycle by themselves on the first ride.
 export const HELLO = ['Hi, I’m Alvaro.', 'I build websites.', 'Mind the pull. Grab a strap.'];
