@@ -14,11 +14,11 @@ import type { Game } from '../game/game.ts';
 import type { Solid } from '../game/body.ts';
 
 // The opening, on the handheld's screen: one platform, one job. The station sign says who; the departure board is the
-// only tutorial voice; the shut gate teaches A; the train arrives as wind; the doors are the first, soft, challenge.
+// only tutorial voice; the shut gate teaches A; the train arrives as wind, and waits for as long as he likes.
 export const PLATFORM = {
-  gateX: -2, doorX: 4.6, arrive: 2.5, doorsOpen: 8, nextTrain: 2.5, wind: .3
+  gateX: -2, doorX: 4.6, arrive: 2.5, wind: .3
 };
-type TrainState = 'away' | 'arriving' | 'open' | 'closing' | 'leaving';
+type TrainState = 'away' | 'arriving' | 'open';
 
 export function platform(): Place & { train: { state: TrainState; x: number; t: number } } {
   const P = PLATFORM;
@@ -86,7 +86,7 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   for (let i = -4; i <= 4; i++) if (i !== 0) tg.add(box(1.5, 1, .05, '#2b3038', i * 3.6, .75, 1.31));
   const doorL = box(.62, 2.1, .06, '#cfd5dc', -.32, -.1, 1.32), doorR = box(.62, 2.1, .06, '#cfd5dc', .32, -.1, 1.32);
   const doorGap = box(1.26, 2.1, .04, '#2b3038', 0, -.1, 1.3);
-  // The bar over the door: it lights with every tick of the countdown (the eye's twin of the sound).
+  // The bar over the door: lit while the train waits.
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.3, .1, .05), new THREE.MeshStandardMaterial({ color: '#5c6168', emissive: '#000' }));
   lamp.position.set(0, 2.2, 1.35);
   const doorG = new THREE.Group(); doorG.add(doorGap, doorL, doorR, lamp); tg.add(doorG); doorG.position.x = 0;
@@ -95,7 +95,7 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   const mark = box(1.3, .015, .5, '#f2c230', P.doorX, 0, -1.7); group.add(mark);
   // A rail closes the platform just past the door: holding → ends in front of it.
   group.add(box(.1, 1, .1, '#3d444e', P.doorX + 1.2, 0, -.5), box(.1, 1, .1, '#3d444e', P.doorX + 1.2, 0, .5), box(.08, .1, 1.1, '#35b58a', P.doorX + 1.2, .9, 0));
-  let doorOpen = 0, lastTick = -1, gust = 0, called = false, flash = 0, squealed = false, littered = false, lurched = false;
+  let doorOpen = 0, gust = 0, called = false, squealed = false, littered = false;
   // The air a train pushes, and its wheels on the rail: two held sounds set every frame.
   const windBed = bed(700, .6, 'platform:wind'), railBed = bed(380, .7, 'platform:rail');
   const door: Mech = { id: 'door', x: P.doorX, reach: 1.1, at: new THREE.Vector3(P.doorX, 2.3, -1), label: 'Board', up: true, on: () => train.state === 'open', use: g => void board_(g) };
@@ -124,35 +124,21 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
         if (k >= 1) { train.state = 'open'; train.t = 0; train.v = 0; sfx.doors(); g.stage.shake(.3); buzz(15); squealed = false; littered = false; }
       } else if (train.state === 'open') {
         doorOpen = Math.min(1, doorOpen + dt * 3);
-        const left = Math.max(0, P.doorsOpen - train.t), sec = Math.ceil(left);
-        if (!boarding) say(`Doors close 0:0${sec}`, input.source === 'touch' ? 'tap door' : 'A: board');
-        // The countdown ticks, quicker in the last three seconds, and the lamp flashes.
-        const rate = left < 3 ? 4 : 1, tick = Math.floor(train.t * rate);
-        if (tick !== lastTick) { lastTick = tick; if (!boarding) { sfx.tick(left < 3); flash = .08; if (left < 3 && tick % 4 === 0) buzz(8); } }
-        flash -= dt; const lit = flash > 0 || (reducedMotion && left < 3);
-        (lamp.material as THREE.MeshStandardMaterial).emissive.set(lit ? '#e8552d' : '#000'); (mark.material as THREE.MeshStandardMaterial).emissive.set(lit ? '#7a3a00' : '#000');
-        if (left <= 0 && !boarding) { train.state = 'closing'; train.t = 0; sfx.doors(); (lamp.material as THREE.MeshStandardMaterial).emissive.set('#000'); (mark.material as THREE.MeshStandardMaterial).emissive.set('#000'); }
-      } else if (train.state === 'closing') {
-        doorOpen = Math.max(0, doorOpen - dt * 2.5);
-        if (train.t > .9) { train.state = 'leaving'; train.t = 0; lurched = false; }
-      } else if (train.state === 'leaving') {
-        const x = P.doorX - 2.2 * train.t * train.t * 4; train.v = (x - train.x) / dt; train.x = x;
-        if (!lurched) { lurched = true; sfx.lurch(); }
-        say(`Next train 0:0${Math.max(0, Math.ceil(P.nextTrain - train.t))}`, '');
-        if (train.t > P.nextTrain) { train.state = 'arriving'; train.t = 0; train.x = 60; lastTick = -1; say('Train arriving', ''); }
+        // It waits: no countdown, no ticks. The mark on the floor and the lamp stay lit.
+        if (!boarding) say('Train is waiting', input.source === 'touch' ? 'tap door' : 'A: board');
+        (lamp.material as THREE.MeshStandardMaterial).emissive.set('#35b58a'); (mark.material as THREE.MeshStandardMaterial).emissive.set('#7a3a00');
       }
       tg.position.x = train.x - 0;
       const dOpen = pinch ?? doorOpen; doorL.position.x = -.32 - dOpen * .6; doorR.position.x = .32 + dOpen * .6;
       // Wind: a moving train pushes the air along the platform; he leans and slides, the sign swings.
       const wind = Math.abs(train.v) > 1.5 ? Math.sign(train.v) * Math.min(1, Math.abs(train.v) / 25) : 0;
       gust += (wind - gust) * Math.min(1, dt * 4);
-      g.hero.push = gust * P.wind * 14 * (train.state === 'leaving' ? .5 : 1); g.hero.grip = .35;
+      g.hero.push = gust * P.wind * 14; g.hero.grip = .35;
       if (gateOpen && !behind && g.hero.body.x > P.gateX + .5) { behind = true; self.solids = [gateSolid]; gateOpen = false; }
       windBed.set(Math.abs(gust) * .35, .6 + Math.abs(gust) * .8); railBed.set(Math.min(.3, Math.abs(train.v) / 25 * .3), .8 + Math.min(1, Math.abs(train.v) / 25) * .6);
       if (Math.abs(gust) > .2 && Math.random() < dt * 30) g.fx.puff(g.hero.body.x - 1.5 * Math.sign(gust), .3, -.5, 1, .8);
       signSwing.kick(-gust * dt * 2.2); sign.rotation.x = 0; sign.rotation.z = reducedMotion ? 0 : signSwing.step(0, dt) * .3;
       board.rotation.z = sign.rotation.z * .6;
-      if (Math.abs(gust) > .3 && sleeperAwake <= 0 && train.state === 'leaving') { sleeperAwake = 1.2; g.fx.burst(1.1, 1, -1.2, ['#f4f1e8', '#d9dcdf'], 10, .8); sfx.paper(); }
       // The sleeper: jump beside him and he startles.
       if (!g.hero.body.ground && Math.abs(g.hero.body.x - 1.1) < 1 && sleeperAwake <= 0 && g.hero.body.vy < 0) { sleeperAwake = 1.6; sleeperHop.kick(5); sfx.bonk(.2); sleeper.setFace('o'); setTimeout(() => sleeper.idle(), 1400); g.caption('Huh? …zzz', new THREE.Vector3(1.1, 2.1, -1.2), 1400); }
       sleeperAwake -= dt; sleeper.position.y = .3 + Math.max(0, sleeperHop.step(0, dt)) * .2;
@@ -177,10 +163,8 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   }
   async function board_(g: Game) {
     if (boarding) return; boarding = true; g.busy = true;
-    const last = train.state === 'open' && P.doorsOpen - train.t < 1;
-    say('Doors closing', last ? 'just made it!' : '');
-    // He turns and slips in; edge-on, a white line between the doors, when it is close.
-    await slipThrough(g, { x: P.doorX, z1: -2.4, last, pinch: v => (pinch = v), seam: { x: P.doorX, y: 1, z: -2.4 } });
+    say('All aboard', '');
+    await slipThrough(g, { x: P.doorX, z1: -2.4, last: false, pinch: v => (pinch = v), seam: { x: P.doorX, y: 1, z: -2.4 } });
     g.emit('board');
   }
   return self;

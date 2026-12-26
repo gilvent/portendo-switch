@@ -19,7 +19,7 @@ import type { Game } from '../game/game.ts';
 // runs by itself (chime, pull-away, cruise, chime, brake, doors); holding a strap through the pull-away or the brake is
 // the one skill, and missing it throws him down the car, which is the joke and the lesson.
 export const RIDE = {
-  closing: .7, chime: .8, accel: 1.2, cruise: 4, brake: 1.5, dwell: 4, warn: 2,
+  closing: .7, chime: .8, accel: 1.2, cruise: 4, brake: 1.5,
   a: 3.2,            // m/s² while pulling away and braking
   throw: 4.6,        // how hard the train's push acts on him
   grip: .12,         // how well his shoes hold on the vinyl
@@ -266,7 +266,7 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       rideFrom = from === 'platform' ? -1 : (sim.at + LINE.length - 1) % LINE.length; if (rideFrom === LINE.length - 1) rideFrom = -1;
       // Outside stands the stop he is leaving (none, from the morning platform); the next one is dressed on the way.
       crestHidden = from === 'platform'; setStation(from === 'platform' ? sim.at : (sim.at + LINE.length - 1) % LINE.length);
-      sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; else if (g.save.holds === 0) sim.t = -.6; held = false; hold = null; flight = null; tried = false; bounce = -1; clapped = false; crumpled = false;
+      sim.v = 0; sim.a = 0; doorOpen = 1; go('closing'); if (from === 'platform') sim.t = -.9; else if (g.save.holds === 0) sim.t = -.6; held = false; hold = null; flight = null; tried = false; clapped = false; crumpled = false;
       station.position.x = 0; lamps.forEach(l => (l.visible = false));
       resetRide(); applyDest(g);
       destListener = e => { if (e === 'dest') onDest(g); }; g.listeners.add(destListener);
@@ -311,21 +311,9 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
       } else if (ph === 'stand') {
         // Still hanging a moment after the stop: he drops where he is, as safely as ever.
         if (hold && sim.t > R.grace) endHold(g);
-        // The doors think better of it: they start to shut on a stop he has not seen, and open again, once.
-        if (bounce >= 0) { bounce += dt; doorOpen = Math.max(.15, 1 - bounce * 2); if (bounce > .55) { bounce = -1; sfx.doors(); } }
-        else doorOpen = Math.min(1, doorOpen + dt * 2.2);
-        // The doors wait at the first stop ever, and at the terminus; anywhere else they close after the dwell.
+        // The doors stay open until he gets off, or picks another stop on the ticket.
+        doorOpen = Math.min(1, doorOpen + dt * 2.2);
         if (departIn >= 0 && departIn <= 9) { departIn -= dt; if (departIn < .5) { hurry = true; const k = Math.floor((.5 - departIn) * 8); if (k !== tickN) { tickN = k; sfx.tick(true); } } if (departIn <= 0) depart(g); }
-        const waits = (!g.save.firstStop || LINE[sim.at].id === 'home') && departIn < 0;
-        if (!waits && !leaving && departIn < 0) {
-          const left = R.dwell + R.warn - sim.t;
-          // The last 2 s: the doors' ticks, four a second (the chime means only 'brace').
-          hurry = left < R.warn;
-          if (hurry) { const k = Math.floor((R.warn - left) * 4); if (k !== tickN) { tickN = k; sfx.tick(true); } }
-          const st = LINE[sim.at].id;
-          if (left <= 0 && !g.save.visited.includes(st) && !reopened.has(st)) { reopened.add(st); hurry = false; tickN = -1; sim.t = 0; bounce = 0; sfx.doors(); g.say('They held the doors. For me?'); g.emit('held-doors', sim.at); }
-          else if (left <= 0) { hurry = false; tickN = -1; if (!missedOnce) { missedOnce = true; setTimeout(() => g.say('…that was my stop.'), 600); } rideFrom = sim.at; sim.at = (sim.at + 1) % LINE.length; g.save.next = sim.at; resetRide(); setSign('Next stop', sim.at); go('closing'); doorOpen = 1; applyDest(g); g.emit('missed'); }
-        }
       }
       if (sim.phase === 'cruise' || sim.phase === 'chime') tried = false;
       if (flight) { flight.t += dt; if (flight.t >= flight.T) land(g); }
@@ -439,11 +427,9 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
         if (!crumpled && g.save.holds === 0) { crumpled = true; g.say('Note to self: grab a strap.'); } }
       // The first ride's ad panel says hello by itself.
       if (rideNo === 1 && !adLine) { const n = Math.min(HELLO.length - 1, Math.floor((sim.phase === 'closing' || sim.phase === 'chime' ? 0 : (sim.phase === 'accel' ? .5 : sim.phase === 'cruise' ? 1 + sim.t / 2 : 3)))); if (n !== ad) { ad = n; adCard.redraw(); sfx.paper(); } }
-      if (sim.phase !== 'stand') leaving = false;
     }
   };
-  let heldBrake = false, leaving = false, wasWin = false, crumpled = false, hurry = false, tickN = -1, missedOnce = false, crumpleUntil = 0, tried = false, bounce = -1, quietStraps = 0, creakSign = 0, pinch: number | null = null;
-  const reopened = new Set<string>();
+  let heldBrake = false, wasWin = false, crumpled = false, hurry = false, tickN = -1, crumpleUntil = 0, tried = false, quietStraps = 0, creakSign = 0, pinch: number | null = null;
   let flight: { t: number; T: number; x: number; y: number } | null = null;
   // The moment to let go: as the train comes to rest, a little either side. `early` widens it (the hint's head start).
   function canLetGo(early = 0) {
@@ -480,10 +466,9 @@ export function trainCar(): Place & { sim: { phase: Phase; t: number; v: number;
     held = false;
   }
   async function getOff(g: Game) {
-    leaving = true; g.busy = true;
+    g.busy = true;
     await slipThrough(g, { x: 0, z1: -1.7, last: hurry, pinch: v => (pinch = v), seam: { x: 0, y: 1, z: -1.6 } });
     pinch = null;
-    g.save.firstStop = true;
     g.emit('getoff', sim.at);
   }
   return self as Place & { sim: typeof sim };

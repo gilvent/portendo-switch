@@ -14,7 +14,7 @@ import type { Game } from '../game/game.ts';
 // of the five movable-book mechanisms appears once (wheel, pull-tab, flap, pop-up, slot); the sale bell is the secret.
 const BLUE = '#0092da', SUN = '#f6b73c', MINT = '#35b58a', CREAM = '#fffaf0', INK = '#23262b';
 const V = (x: number, y: number, z = -1) => new THREE.Vector3(x, y, z);
-export const BLIBLI = { width: 38, greeter: 1.6, lamp: 4.5, shelfA: 8, cans: 11, shelfB: 14.3, fitting: 17.5, box: 24, shelfC: 27.2, till: 30, courier: 32.4, bell: 33 };
+export const BLIBLI = { width: 58, greeter: 1.6, lamp: 5, shelfA: 10, cans: 15, shelfB: 20, fitting: 25.5, shelfD: 31, box: 36, shelfC: 41, till: 46, courier: 48.4, bell: 52 };
 const shop = { sale: false, redraws: [] as (() => void)[], clip: null as (() => void) | null, cheer: null as (() => void) | null };
 
 // Anything that goes in the bag: a group whose origin is its bottom, so it stacks.
@@ -89,7 +89,7 @@ export function blibli(i: number) {
     store(k);
     greeter(k, bag);
     lamp(k, bag);
-    const shelves = [shelf(k, B.shelfA, [MINT, SUN, '#7b4b8f', BLUE]), shelf(k, B.shelfB, [SUN, '#b3263a', MINT, '#8fd3f4']), shelf(k, B.shelfC, ['#7b4b8f', BLUE, SUN, MINT])];
+    const shelves = [shelf(k, B.shelfA, [MINT, SUN, '#7b4b8f', BLUE]), shelf(k, B.shelfB, [SUN, '#b3263a', MINT, '#8fd3f4']), shelf(k, B.shelfD, [MINT, '#7b4b8f', BLUE, SUN]), shelf(k, B.shelfC, ['#7b4b8f', BLUE, SUN, MINT])];
     cans(k, bag);
     fitting(k);
     surprise(k, bag);
@@ -129,9 +129,11 @@ function store(k: Kit) {
     }, { rim: 0, res: 80 });
     c.position.set(x, y, -3.02); c.castShadow = false; k.group.add(c);
   };
-  const DEPTS: [number, number, Dept][] = [[B.lamp + 1.9, 5.4, 'home'], [B.cans + 1.3, 5.6, 'food'], [B.fitting + 1.2, 5, 'wear'], [B.box + .1, 5.2, 'toys'], [B.till + .6, 5.4, 'post']];
-  for (const [x, w, d] of DEPTS) {
+  const DEPTS: [number, Dept, boolean][] = [[7, 'home', true], [13, 'food', true], [19, 'food', false], [25, 'wear', true], [31, 'wear', false], [37, 'toys', true], [43, 'toys', false], [49, 'post', true]];
+  for (const [x, d, signed] of DEPTS) {
+    const w = 5.2;
     niche(x, .28, w, 2.75, d, 3); niche(x, 6.35, w, 2.1, d, 2);
+    if (!signed) continue;
     // Its sign, hung on two cords from the gallery: a picture, no words.
     const sign = new THREE.Group(); sign.position.set(x, 4.75, -2.35); k.group.add(sign);
     const s = card(.95, .8, (g, Wd, Ht) => { rrect(g, 0, 0, Wd, Ht, 12, TONE[d][1]); g.fillStyle = CREAM; goods[d](g, Wd / 2, Ht * .84, Ht * .74, d === 'home' ? 1 : 0); }, { rim: .03 }); s.position.y = -.95;
@@ -141,7 +143,7 @@ function store(k: Kit) {
   k.group.add(fold(W + 8, .3, .9, '#e9e0cf', mid, 4.75, -2.65), box(W + 8, .07, .1, '#c4b9a5', mid, 5.75, -2.25));
   const posts = card(6, .7, (g, Wd, Ht) => { g.fillStyle = '#d3c7b2'; for (let j = 0; j < 20; j++) g.fillRect((j + .4) * Wd / 20, 0, Wd / 20 * .2, Ht); }, { rim: 0, res: 40 });
   for (let j = 0; j * 6 < W + 8; j++) { const p = j ? posts.clone() : posts; p.position.set(-1 + j * 6, 5.05, -2.25); p.castShadow = false; k.group.add(p); }
-  const up = [2.6, 9.4, 15.2, 20.8, 26.6, 33].map((x, j) => { const c = person(CROWD[(j * 2 + 1) % CROWD.length]); c.position.set(x, 5.05, -2.5); if (j % 2) c.scale.x = -1; k.group.add(c); return c; });
+  const up = [2.6, 10.4, 17.2, 24.8, 32.6, 39.4, 46, 53].map((x, j) => { const c = person(CROWD[(j * 2 + 1) % CROWD.length]); c.position.set(x, 5.05, -2.5); if (j % 2) c.scale.x = -1; k.group.add(c); return c; });
   // A wide screen would cut them off at the knee, so there they show only when the camera stands back for the sale.
   k.parts.push({ update: (_dt, g) => { const on = g.stage.tall > .4 || (!!k.view && g.time < k.view.until); up.forEach(c => (c.visible = on)); } });
   shop.cheer = () => up.forEach((c, j) => setTimeout(() => c.moment('cheer', 2.4), 200 + j * 90));
@@ -194,29 +196,25 @@ function lamp(k: Kit, bag: Bag) {
   let n = 0, told = false, glow = 0;
   const tag = priceTag(() => VARIANTS[n].price); tag.position.set(x + .62, .95, z + .3); tag.rotation.z = -.08; k.group.add(tag);
   const settle = new Settle();
-  // A rusher who walks past without pressing still gets it: the moment its prompt closes unpressed, the wheel turns by
-  // itself and the lamp follows him into the bag (quietly: no burst; the surprise box stays the surprise).
-  let used = false;
-  const turn = async (g: Game, auto = false) => {
-    used = true; n = (n + 1) % 3; t.kick(); g.save.lamp = VARIANTS[n].c;
+  const turn = async (g: Game) => {
+    n = (n + 1) % 3; t.kick(); g.save.lamp = VARIANTS[n].c;
     const from = wheel.rotation.z;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
     // The lamp turns over like a card in three poses (face, edge, back) and comes round in the next colour.
     const ry = lampM.rotation.y; let swapped = false;
     await g.anims.play(220, kk => { const q = stepped(kk, 12, 220); wheel.rotation.z = from - q * 2.094; lampM.rotation.y = ry + Math.round(q * 2) / 2 * Math.PI; if (q >= .5 && !swapped) { swapped = true; lampM.setColor(VARIANTS[n].c); } });
     lampM.setColor(VARIANTS[n].c); tag.redraw(); settle.kick(); sfx.pop(); glow = 1; tone({ f: 1800, d: .03, type: 'square', v: .08, at: .05 });
-    if (!auto) g.fx.burst(x, 1.6, z + .4, [VARIANTS[n].c, CREAM], 10, .7);
+    g.fx.burst(x, 1.6, z + .4, [VARIANTS[n].c, CREAM], 10, .7);
     void bag.add(g, mini(VARIANTS[n].c, 'lamp', .2, .24), V(x, 1.4, z + .3));
     if (!told) { told = true; k.tell(g, 'lamp', 'Just looking. Fine, I’ll take one.', V(x, 2.7)); }
   };
   k.mechs.push({ id: 'lamp', reach: 1.7, x: x - .85, at: V(x, 2.2), label: 'Turn the wheel', use: (g: Game) => turn(g) });
-  k.parts.push({ tabs: [{ tab: t, x }], update: (dt, g) => {
-    if (!used && !g.busy && g.hero.body.x >= x - .85 + 1.75) void turn(g, true);
+  k.parts.push({ tabs: [{ tab: t, x }], update: dt => {
     const s = settle.step(dt); lampM.scale.set(1 + s * .08, Math.max(.3, lampM.scale.y + (1 - lampM.scale.y) * Math.min(1, dt * 12)) + s * .1, 1 + s * .08);
     glow = Math.max(.25, glow - dt * .8); lampM.light(glow * 1.6);
   } });
 }
-// A shelf whose goods stand up one by one as he comes near (unmarked: the shop unfolding as he walks in). The sale
+// A shelf, stocked before he comes. The sale
 // stampede folds them flat as it passes; they restock in a wave.
 function shelf(k: Kit, x: number, colors: string[]) {
   const z = -2;
@@ -224,13 +222,12 @@ function shelf(k: Kit, x: number, colors: string[]) {
   const goods = [0, 1, 2, 3, 4, 5].map(j => {
     const ix = x - 1.1 + (j % 4) * .73, top = j < 4 ? .9 : 1.65, c = colors[j % colors.length];
     const m = j % 3 === 0 ? (() => { const cyl = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .45, 14), mat(c)); cyl.position.y = .225; cyl.castShadow = true; const gg = new THREE.Group(); gg.add(cyl); return gg; })() : (() => { const gg = new THREE.Group(); gg.add(box(.36, j % 2 ? .5 : .34, .3, c)); return gg; })();
-    m.position.set(j < 4 ? ix : x - .7 + (j - 4) * 1.2, top, z); m.scale.y = .05; k.group.add(m);
-    return { m, ix: m.position.x, up: false, t: 0, settle: new Settle() };
+    m.position.set(j < 4 ? ix : x - .7 + (j - 4) * 1.2, top, z); k.group.add(m);
+    return { m, ix: m.position.x, up: true, t: 1, settle: new Settle() };
   });
   let folded = false;
-  k.parts.push({ update: (dt, g) => {
+  k.parts.push({ update: dt => {
     for (const it of goods) {
-      if (!it.up && !folded && Math.abs(g.hero.body.x - it.ix) < 7) { it.up = true; it.settle.kick(1.2); tone({ f: 640 + goods.indexOf(it) * 90, d: .07, type: 'sine', v: .12 }); }
       it.t = it.up && !folded ? Math.min(1, it.t + dt / .22) : Math.max(0, it.t - dt / .12);
       it.m.scale.y = Math.max(.05, stepped(it.t, 12, 220)) + it.settle.step(dt) * .12;
     }
@@ -260,7 +257,7 @@ function cans(k: Kit, bag: Bag) {
   let busy = false, pulls = 0, clerkUp = 0, told = false;
   const can = (j: number) => { const it = mini(colors[j % 4], 'can', .16, .2); return it; };
   const reset = (s: typeof tins[number], j: number) => { s.loose = false; s.x = home[j].x; s.y = home[j].y; s.vx = s.vy = 0; s.g.position.set(s.x, s.y, z); s.g.rotation.z = 0; s.inner.rotation.x = 0; s.g.visible = true; };
-  k.mechs.push({ id: 'cans', reach: 1.7, push: 2.7, x: x - 1, at: V(x, 2.3), label: 'Pull the bottom can', on: () => !busy, use: async (g: Game) => {
+  k.mechs.push({ id: 'cans', reach: 1.7, push: 1.9, x: x - 1, at: V(x, 2.3), label: 'Pull the bottom can', on: () => !busy, use: async (g: Game) => {
     busy = true; t.kick(); pulls++;
     const p = tins[pull];
     sfx.paper();
@@ -276,7 +273,7 @@ function cans(k: Kit, bag: Bag) {
       // Only the top can drops, bounces once, and lands in the bag.
       const s = tins[topCan]; s.g.visible = false; sfx.bonk(.3);
       await bag.add(g, can(topCan), V(s.x, s.y, z));
-      await g.anims.wait(500);
+      await g.anims.wait(250);
       reset(p, pull); reset(s, topCan); sfx.pop(); clerkUp = 0; busy = false; return;
     }
     // Down it comes.
@@ -285,12 +282,12 @@ function cans(k: Kit, bag: Bag) {
     // One rolls for his head.
     const hx = g.hero.body.x;
     if (Math.abs(hx - x) < 3.2) { const s = tins[topCan]; s.vx = (hx - s.x) * 2.2; s.vy = 6; setTimeout(() => { if (g.place.id === 'stop-blibli') { g.hero.hop(3.5); sfx.bonk(.45); } }, 420); }
-    await g.anims.wait(1500);
+    await g.anims.wait(850);
     // Back up, bottom row first, one clack each on a rising pitch.
     for (let j = 0; j < tins.length; j++) {
       const s = tins[j], fx0 = s.g.position.x, fy0 = s.g.position.y; s.loose = false;
       if (j === pull) { reset(s, j); s.g.scale.setScalar(.01); }
-      await g.anims.play(70, kk => { const e = stepped(kk, 12, 70); if (j !== pull) s.g.position.set(fx0 + (home[j].x - fx0) * e, fy0 + (home[j].y - fy0) * e + Math.sin(e * Math.PI) * .4, z); else s.g.scale.setScalar(Math.max(.01, e)); });
+      await g.anims.play(42, kk => { const e = kk; if (j !== pull) s.g.position.set(fx0 + (home[j].x - fx0) * e, fy0 + (home[j].y - fy0) * e + Math.sin(e * Math.PI) * .4, z); else s.g.scale.setScalar(Math.max(.01, e)); });
       reset(s, j); s.g.scale.setScalar(1); tone({ f: 420 + j * 55, d: .05, type: 'triangle', v: .16 });
     }
     clerkUp = 0; busy = false;
@@ -343,7 +340,7 @@ function fitting(k: Kit) {
   k.parts.push({ update: (dt, g) => { rest = Math.max(0, rest - dt); if (Math.abs(g.hero.body.x - x) > 1.3) left = true; } });
   const worn = { now: null as THREE.Group | null };
   k.mechs.push({ id: 'fitting', x, at: V(x, 2.85, .3), label: 'Pull the curtain', on: () => !busy && (left || rest <= 0), use: async (g: Game) => {
-    busy = true; left = false; rest = .9 + 1.2; t.kick(); const h = g.hero; h.frozen = true;
+    busy = true; left = false; rest = 1.6; t.kick(); const h = g.hero; h.frozen = true;
     const x0 = h.body.x; await g.anims.play(160, kk => { h.body.x = x0 + (x - x0) * kk; });
     noise({ d: .14, f: 380, q: .7, v: .45 }); sfx.fold();
     await g.anims.play(200, kk => { piv.scale.y = Math.max(.03, stepped(kk, 12, 200)); });
@@ -354,7 +351,7 @@ function fitting(k: Kit) {
     for (let r = 0; r < 3; r++) {
       noise({ d: .12, f: 2600, to: 1200, q: .8, v: .3 });
       g.fx.burst(x + (r % 2 ? .95 : -.95), 1.2, cz, ['#7b4b8f', CREAM], 4, .4);
-      await g.anims.play(170, kk => { curtain.scale.x = (CW + .04) * (1 + Math.sin(kk * Math.PI) * .07); piv.position.x = x + Math.sin(kk * Math.PI) * (r % 2 ? .07 : -.07); });
+      await g.anims.play(130, kk => { curtain.scale.x = (CW + .04) * (1 + Math.sin(kk * Math.PI) * .07); piv.position.x = x + Math.sin(kk * Math.PI) * (r % 2 ? .07 : -.07); });
       if (r === 1 && old) {
         h.wear.remove(old); k.group.add(old); old.position.set(x, 0, 0); old.scale.set(1, 1, 1);
         void g.anims.play(600, kk => { old.position.set(x + kk * 1.1, Math.sin(kk * Math.PI) * 2.2 + 1 - kk * 1.2, -kk * 1.4); old.rotation.z = kk * 8; }).then(() => k.group.remove(old));
@@ -376,7 +373,7 @@ function fitting(k: Kit) {
   } });
   k.parts.push({ tabs: [{ tab: t, x, alive: () => !busy }] });
 }
-// 4. The surprise box (pop-up): it springs by itself as he walks past, toy and all; the toy hops onto his tower.
+// 4. The surprise box (pop-up): A opens it and it springs, toy and all; the toy hops onto his tower.
 // After that, A pushes the spring back in, the box rattles, and out comes the next toy.
 function toyModel(n: number) {
   const g = new THREE.Group();
@@ -410,7 +407,7 @@ function surprise(k: Kit, bag: Bag) {
     g.fx.burst(x, 1.2, z, [SUN, CREAM, '#d9cdb6'], 18, .9); g.stage.shake(.3); buzz(16);
     if (Math.abs(g.hero.body.x - x) < 2.2) g.hero.hop(3);
     if (!told) { told = true; k.tell(g, 'box', 'Didn’t need it. Bought it anyway.', V(x, 2.9)); }
-    await g.anims.wait(650);
+    await g.anims.wait(500);
     // The toy unhooks and hops onto his tower; the next one is waiting inside.
     const from = toy.getWorldPosition(new THREE.Vector3()); coil.remove(toy);
     const it = item(toy, .45 * .5, 'toy'); toy.position.set(0, 0, 0);
@@ -418,7 +415,8 @@ function surprise(k: Kit, bag: Bag) {
     n = (n + 1) % 4; toy = toyModel(n); toy.visible = false; coil.add(toy);
     state = 'up';
   };
-  k.mechs.push({ id: 'box', x: x - .3, at: V(x, 2.2), label: 'Push it back in', on: () => state === 'up', use: async (g: Game) => {
+  k.mechs.push({ id: 'box', x: x - .3, at: V(x, 2.2), label: () => (state === 'shut' ? 'Open the box' : 'Push it back in'), on: () => state !== 'busy', use: async (g: Game) => {
+    if (state === 'shut') { t.kick(); await spring_(g); return; }
     state = 'busy'; t.kick(); sfx.fold();
     toy.visible = true;
     await g.anims.play(150, kk => { manual = 1.4 * (1 - stepped(kk, 12, 150)); });
@@ -429,8 +427,7 @@ function surprise(k: Kit, bag: Bag) {
     lid.position.x = x;
     await spring_(g);
   } });
-  k.parts.push({ tabs: [{ tab: t, x, alive: () => state === 'up' }], update: (dt, g) => {
-    if (state === 'shut' && Math.abs(g.hero.body.x - x) < 1.5) void spring_(g);
+  k.parts.push({ tabs: [{ tab: t, x, alive: () => state !== 'busy' }], update: dt => {
     setLen(manual >= 0 ? manual : lenS.step(state === 'shut' ? 0 : 1.4, dt));
     coil.rotation.z = reducedMotion ? 0 : sway.step(0, dt) * .12;
   } });
@@ -475,7 +472,7 @@ function till(k: Kit, bag: Bag) {
       const { m, p } = things[j]; k.group.add(m); m.position.copy(p);
       const a = p.clone(), sc = new THREE.Vector3(x + .35, top + .15, z);
       beam.visible = true;
-      await g.anims.play(170, kk => { m.position.lerpVectors(a, sc, kk); m.position.y += Math.sin(kk * Math.PI) * .6; });
+      await g.anims.play(Math.min(170, 640 / things.length), kk => { m.position.lerpVectors(a, sc, kk); m.position.y += Math.sin(kk * Math.PI) * .6; });
       tone({ f: SCALE[j % SCALE.length] * 2, d: .07, type: 'square', v: .1 }); chatter(); clerk.rotation.z = .1;
       void g.anims.play(160, kk => { m.position.set(sc.x + kk * .55, sc.y + Math.sin(kk * Math.PI) * .2, z); m.scale.multiplyScalar(.9); }).then(() => k.group.remove(m));
       clerk.rotation.z = 0;
@@ -517,26 +514,21 @@ function till(k: Kit, bag: Bag) {
   } });
 }
 function strollers(k: Kit) {
-  const walkers = [{ a: 6, b: 16, v: .8, j: 0 }, { a: 19.5, b: 28.5, v: -.9, j: 3 }].map(w => {
+  // Shoppers browsing: they stand still, so nothing moves on the floor but what he sets going.
+  [{ x: 17.6, j: 0 }, { x: 33.4, j: 3 }].forEach(w => {
     const c = person(CROWD[w.j]); const bg = box(.3, .32, .14, BLUE, .3, .38, .06); c.add(bg);
-    c.position.set((w.a + w.b) / 2, 0, -2.45); k.group.add(c); return { ...w, c };
+    c.position.set(w.x, 0, -2.45); k.group.add(c);
   });
-  k.parts.push({ update: (dt, g) => {
-    for (const w of walkers) {
-      w.c.position.x += w.v * dt; if (w.c.position.x > w.b || w.c.position.x < w.a) w.v *= -1;
-      w.c.scale.x = w.v > 0 ? 1 : -1; w.c.position.y = Math.abs(Math.sin(g.time * 7 + w.j)) * .05;
-    }
-  } });
 }
 // ★ The sale bell. Jump and tug its tassel: a wave of SALE flags drops over the floor right to left, a stampede of
 // shoppers pours in from the trains and back out with full bags, and coupons flutter down. The shop stays on sale.
 function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[]) {
-  const B = BLIBLI;
+  const B = BLIBLI, RUN = 41;  // the stampede covers the floor he can see, at a run
   const cup = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 6, 1, true), new THREE.MeshStandardMaterial({ color: SUN, side: THREE.DoubleSide, metalness: 0, roughness: .9, flatShading: true }));
   cup.position.y = -.16; cup.castShadow = true;
   bell.add(cup, box(.03, .3, .03, '#8a919b', 0, 0, 0), box(.015, .4, .015, '#d9cdb6', 0, -.72, 0), box(.08, .14, .08, SUN, 0, -.58, 0)); k.group.add(bell);
   // The wave runs the whole floor, the two flags either side of the bell included, so it is seen from where he jumps.
-  const xs = [B.lamp, B.cans, B.fitting, B.box, B.shelfC, B.till, B.width - 2.6];
+  const xs = [B.lamp, B.cans, B.fitting, B.shelfD, B.box, B.shelfC, B.till, 50.6, B.width - 2.6];
   // A crimson SALE tag on the tassel says what the bell is for, and the courier clips it on his way out (a quiet ding).
   const tag = card(.25, .16, (g, W, H) => { rrect(g, 0, 0, W, H, 4, '#a3203a'); label(g, 'SALE', W / 2, H / 2, H * .6, CREAM, 'center', 700); }, { rim: .01 }); tag.position.set(.1, -.78, .03); bell.add(tag);
   shop.clip = () => { sw += 3.5; tone({ f: 1320, d: .35, type: 'sine', v: .07 }); };
@@ -556,7 +548,7 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
       tone({ f: 1320, d: .7, type: 'sine', v: .3 }); tone({ f: 1760, d: .6, type: 'sine', v: .2, at: .05 }); tone({ f: 1320, d: .5, type: 'sine', v: .2, at: .35 });
       if (!rung) { rung = true; k.tell(g, 'bell', 'Flash sale! Who rang that? Oh. Me.', V(B.bell - 1, 3.5, -.4), true); }
       // The wave of flags, right to left.
-      k.view = { x: 29, dist: 22, until: g.time + 2.6 };
+      k.view = { x: B.bell - 4, dist: 22, until: g.time + 2.6 };
       shop.cheer?.();
       flags.forEach((p, j) => { const at = Math.max(0, B.bell - xs[j]) / 14; void g.anims.wait(at * 1000).then(() => { p.visible = true; return g.anims.play(180, kk => { p.rotation.x = -Math.PI / 2 * (1 - stepped(kk, 12, 180)); }); }).then(() => { tone({ f: 500 + xs[j] * 9, to: (500 + xs[j] * 9) * 1.6, d: .09, type: 'sine', v: .28 }); g.fx.burst(xs[j], 2.8, -2.6, [SUN, CREAM], 10, .7); if (j === 0) { shop.sale = true; shop.redraws.forEach(f => f()); } }); });
     }
@@ -565,19 +557,19 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
       const was = rush; rush += dt;
       const on = rush > .2 && rush < 5.4;
       herd.set(on ? .3 : 0, 1); if (on && Math.random() < dt * 8) sfx.step();
-      const close = Math.abs((rush < 2.6 ? B.width - (rush / 2.6) * (B.width + 3) : -3 + ((rush - 2.6) / 2.6) * (B.width + 3)) - h.x) < 6;
+      const close = Math.abs((rush < 2.6 ? B.width - (rush / 2.6) * RUN : B.width - RUN + ((rush - 2.6) / 2.6) * RUN) - h.x) < 6;
       if (on && close && Math.floor(rush * 4) !== Math.floor(was * 4)) { g.stage.shake(.15); buzz(10); }
       for (const p of crowd) {
         const tt = rush - p.d;
         if (tt < 0 || tt > 5.2 || (reducedMotion && crowd.indexOf(p) >= 8)) { p.c.visible = false; continue; }
         p.c.visible = true;
         const going = tt < 2.6, k2 = going ? tt / 2.6 : (tt - 2.6) / 2.6;
-        p.c.position.x = going ? B.width - k2 * (B.width + 3) : -3 + k2 * (B.width + 3);
+        p.c.position.x = going ? B.width - k2 * RUN : B.width - RUN + k2 * RUN;
         p.c.scale.x = going ? -1 : 1; p.bg.visible = !going;
         p.c.position.y = Math.abs(Math.sin(tt * 16)) * .1;
       }
       // The front of the crowd folds each shelf as it passes; he is bowled into a hop.
-      const front = B.width - (rush / 2.6) * (B.width + 3);
+      const front = B.width - (rush / 2.6) * RUN;
       if (rush < 5.6) shelves.forEach(s => { if (was > 0 && front < s.x) s.fold(); });
       if (Math.abs(front - h.x) < .5 && h.ground) { g.hero.hop(5); g.stage.shake(.4); sfx.bonk(.3); }
       if (rush > 4.8 && rush < 8) { if (Math.random() < dt * 14) g.fx.burst(h.x + rand(-7, 7), 4.2, rand(-1.5, .5), [SUN, CREAM, '#ffd27a'], 2, .25); }

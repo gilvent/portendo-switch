@@ -116,9 +116,9 @@ meant to feel like (A), and how that is checked.
 
 - **M:** fixed camera, one screen, and four things: the station sign, the departure board (the only tutorial voice), the
   gate and the train door. A sleeping commuter with a newspaper is the platform's secret. The shut gate blocks him; A
-  opens it, prints the ticket and calls the train, which arrives 2.5 s later with wind.
-- **D:** blocked, then A, then wind, then hurry, then board: about 15 s.
-- **A:** teaches both verbs with a reason; the first Sensation (wind) and the first Challenge (the doors). **Check:**
+  opens it, prints the ticket and calls the train, which arrives 2.5 s later with wind and waits for him (pass 13).
+- **D:** blocked, then A, then wind, then board when he likes.
+- **A:** teaches both verbs with a reason; and the first Sensation (wind). **Check:**
   median time to board is under 20 s.
 
 ### 2.4 Dock and undock
@@ -133,9 +133,8 @@ meant to feel like (A), and how that is checked.
 
 - **M, the ride:** chime 0.8 s, accelerate 1.2 s, cruise 4 s, chime 0.8 s, brake about 1.1 s (a × 1.1), then the doors
   open. Unheld, the pull slides him half the car (7.4 m) into the end wall.
-- **M, the dwell:** 4 s, then 2 s of closing ticks (four a second) with the bar over the doors flashing coral. At the first stop ever, the doors wait until he gets off. If he stays
-  on, the train goes on to the next stop. At a stop he has not seen, the doors start to shut, think better of it and
-  open again for one more dwell (pass 11): with two works, missing one would be missing half.
+- **M, the dwell (pass 13):** the doors open and stay open. The train leaves when he comes back from the stop, or when
+  he picks another stop on the ticket; nothing counts down.
 - **M, the strip map (pass 3: the express slider is cut):** a passive strip map over the doors shows where the train
   is on the line. The slider would have saved about 28 s, and only for someone already on the way out; the hurry
   path has the one-page version and the ticket's contact side.
@@ -148,9 +147,9 @@ meant to feel like (A), and how that is checked.
 - **M, the car changes as the day goes on:** the light steps from morning to night; two empty ad frames fill, one
   poster per project visited; a souvenir from each stop rides the luggage rack and obeys the inertia. On ride 1 only,
   the ad panel cycles three intro lines by itself.
-- **D:** the hurry player never navigates. Wanderers play with the physics for 8 s and are then pulled on by the
-  arrival, so the hub never stalls.
-- **A:** Sensation (inertia), Challenge (holding on, not missing the stop), Discovery (the station coming up in the
+- **D:** the hurry player never navigates. Wanderers play with the physics for the 8 s of the
+  ride, the one stretch of the game with its own clock, and then stand at an open door for as long as they like.
+- **A:** Sensation (inertia), Challenge (holding on), Discovery (the station coming up in the
   windows before the doors open). **Check:** nobody asks "where do I go?".
 
 ### 2.6 Project scenes: the shared rules
@@ -159,8 +158,11 @@ meant to feel like (A), and how that is checked.
   and the way back to the train is at the right end. Untimed and unfailable. Each has 3–7 marked mechanisms, one
   unmarked secret, and one "visit the site" object that opens a new tab and is not punched. An establishing tag
   appears on arrival and carries the stop's one fact (the company and what it is). Jump secrets stand at least 2 m
-  from any mechanism, so A never opens a tab when the player meant to jump. Widths: Blibli 38 m, Moperty 31 m. No timing, score or catch game inside a stop: slapstick with no outcome, reactive juice and noticing only.
-- **D:** walking right naturally meets everything, so even a rusher collects 2–3 punches.
+  from any mechanism, so A never opens a tab when the player meant to jump. Widths: Blibli 58 m, Moperty 52 m. No timing, score or catch game inside a stop: slapstick with no outcome, reactive juice and noticing only.
+- **M, his pace (pass 13):** nothing works, moves on or turns by itself; a stop is still until he presses A, and each
+  show answers one press. A show is over in at most 2 s, and the walk to the next toy takes at least a quarter longer
+  than the show (`tests/pace.mjs` fails otherwise).
+- **D:** walking right naturally meets everything; how much of it happens is up to him.
 - **A:** Discovery first. **Check:** more than 70% of marked mechanisms are worked without prompting.
 
 ### 2.7 The ticket: progression, meta and contact in one object (the signature)
@@ -219,10 +221,10 @@ meant to feel like (A), and how that is checked.
 
 | # | Beat | Tension | Release | Soft fail | Fair hint |
 |---|---|---|---|---|---|
-| 1 | **Make the doors** (platform): open for 8 s, about 1.5 s walk from the gate | "Doors closing 0:08" on the board, a quickening chime, a flashing lamp | He steps in and the console docks. In the last second he turns edge-on and slips through paper-thin | The train leaves in a gust that blows the sleeper's newspaper about; "Next train 0:05" | Countdown, chime, lamp |
+| 1 | *Make the doors: cut in pass 13. The train waits* | | | | |
 | 2 | **Hold on** (each pull-away and brake): one A (or a tap anywhere) grabs the nearest strap within 1.45 m and holds until the train settles. The window opens as the doors close and 0.6 s before the arrival chime | Chime, the rings turn coral and kick, standees rise and reach up | He swings out and dismounts; the standees cheer; a Line hole, the first time; "Held on. Like a local." | He slides the car, crumples on the end wall, holds the pose, the passengers look; the first time, "Note to self: grab a strap." No time lost | Ride 1 is meant to be failed; from ride 2, until he has held once, the nearest strap shows "A Hold on" |
 | 2b | **Let go** (pass 11; hanging, as the train stops): A from 0.45 s before the stop to 0.3 s after | The squeal, the pop-up standing up, his ring turning coral | The last of the swing carries him down the car to the doors, which stand open; the whole car cheers; the Line star, the first time | Too soon: "Too soon", he keeps his grip and drops as before. One try a stop. Not trying costs nothing | "A Let go" on his strap until he has landed one; after that only the ring |
-| 3 | **Don't miss your stop** (from the second stop on): 6 s dwell plus a 2 s chime | The chime while he is busy in the car | A hop out as the doors pinch shut | At a stop he has not seen, the doors open again once ("They held the doors. For me?"). After that he rides on, and the line loops | Announcement, the station name in the windows, the lamp |
+| 3 | *Don't miss your stop: cut in pass 13. The doors stay open* | | | | |
 | 4 | **The odd one out**: one secret per place | One empty star outline on the ticket row | A set piece bigger than a normal mechanism | None; it is optional | Once a stop's marked holes are all punched, the secret's corner curls and glints every 4 s |
 | 5 | **Rush hour** (ride 3, the last; smallest version, after beat 2 is proven): six extra standees ripple with the pull and cushion him; no new input | Crowded | He bursts out at the terminus | The crowd cushions the throw | The crowd parts toward the lit door |
 
@@ -250,7 +252,7 @@ The tech stack is never in a scene.
 
 ### Blibli.com: the shop that fills your bag (pass 3)
 
-A paper shop floor, 38 m. **Its rule:** whatever he touches ends up in the blue bag on his arm, and what he buys beats
+A paper shop floor, 58 m. **Its rule:** whatever he touches ends up in the blue bag on his arm, and what he buys beats
 him to the train. The greeter at the door bows and the bag hops onto his arm. Things stand in a tower out of the bag
 that leans against his acceleration and floats apart when he jumps. Each of the five movable-book mechanisms appears
 once, so the shop is also the showcase of the grammar. Text on paper is shop print only: the "blibli" fascia, price
@@ -258,19 +260,19 @@ tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car s
 
 | # | x (m) | Mechanism | What happens | His line |
 |---|---|---|---|---|
-| 1 | 4.5 | Lamp carousel **wheel** | Ratchets the lamp to its next colour; a boxed lamp hops into the bag | "Just looking. Fine, I'll take one." |
-| 2 | 11 | Can pyramid **pull-tab** | The bottom can slides out into the bag; a held breath, a clerk's head pops up, the pyramid comes down and rolls everywhere (one for his head); the cans hop back in stop-motion. Second pull: only the top can drops, into the bag | "I only wanted the bottom one." |
-| 3 | 17.5 | Fitting room **flap** | The curtain drops in front of him, three rustles, the old look is tossed over the top, it snaps up on the next (glasses, cap, bow tie, all three). He keeps wearing it, price tag swinging, for the rest of the day | "Tag stays on. That's the look." |
-| 4 | 24 | Surprise box **pop-up** | Springs by itself as he walks past (the rusher's punch); the toy hops onto his tower. A pushes it back in for the next toy | "Didn't need it. Bought it anyway." |
-| 5 | 30 | The till **slot** | Each thing hops over the scanner, one beep up a scale, while the receipt chatters out; ka-ching, the stamp; the sealed bag slides down a chute into a courier's box and the courier pops a wheelie off to the trains | "Staff discount: expired. It'll beat me to the train." (the stop's one wink, and the plant for the bag on the seat) |
-| ★ | 33 | Sale bell (jump) | A wave of SALE flags drops right to left, prices are struck through, a stampede of shoppers pours in from the trains and back out with bags, coupons flutter, the shelves restock | "Flash sale! Who rang that? Oh. Me." |
+| 1 | 5 | Lamp carousel **wheel** | Ratchets the lamp to its next colour; a boxed lamp hops into the bag | "Just looking. Fine, I'll take one." |
+| 2 | 15 | Can pyramid **pull-tab** | The bottom can slides out into the bag; a held breath, a clerk's head pops up, the pyramid comes down and rolls everywhere (one for his head); the cans hop back in stop-motion. Second pull: only the top can drops, into the bag | "I only wanted the bottom one." |
+| 3 | 25.5 | Fitting room **flap** | The curtain drops in front of him, three rustles, the old look is tossed over the top, it snaps up on the next (glasses, cap, bow tie, all three). He keeps wearing it, price tag swinging, for the rest of the day | "Tag stays on. That's the look." |
+| 4 | 36 | Surprise box **pop-up** | A opens it and the toy hops onto his tower. A pushes it back in for the next toy | "Didn't need it. Bought it anyway." |
+| 5 | 46 | The till **slot** | Each thing hops over the scanner, one beep up a scale, while the receipt chatters out; ka-ching, the stamp; the sealed bag slides down a chute into a courier's box and the courier pops a wheelie off to the trains | "Staff discount: expired. It'll beat me to the train." (the stop's one wink, and the plant for the bag on the seat) |
+| ★ | 52 | Sale bell (jump) | A wave of SALE flags drops right to left, prices are struck through, a stampede of shoppers pours in from the trains and back out with bags, coupons flutter, the shelves restock | "Flash sale! Who rang that? Oh. Me." |
 
-Unmarked juice: three shelves whose goods stand up as he comes near, two strollers with bags, the greeter's bow.
+Unmarked: four stocked shelves, two shoppers, and the greeter's one bow as he comes in.
 Arrival tag: "Blibli.com · Indonesia's big online store. I worked here as a front-end developer."
 
 ### Moperty: the street where homes go fast (pass 10)
 
-His hometown street as a pop-up page, 31 m. The houses lie flat and stand up as he comes within 7 m (one note each);
+His hometown street as a pop-up page, 52 m. The houses stand from the start (pass 13);
 every one has a board out front in rupiah (FOR SALE crimson, FOR RENT mint). A green street plate, "Jl. Moperty", is its
 fascia. **Its rule:** no board stays up for long. Whatever he looks at is taken under his nose (a cream SOLD strip slaps
 the board), until the last house, whose key leaves with him. Blibli keeps its state on him (the bag fills, the till
@@ -280,14 +282,14 @@ No. 7's key, with its house-shaped tag, on the car seat, only if he took it (it 
 
 | # | mech x | Mechanism | What happens | His line |
 |---|---|---|---|---|
-| 1 | 4.15 | Listing post **wheel** | Three ratchet ticks; the post's board turns over like a card (ALL HOMES → FOR RENT → FOR SALE); a ripple runs down the street at 14 m/s: every board flips, houses not shown fold flat, shown ones hop. The first time by hand the camera stands back for 1.6 s. A walk-past turns it once (the rusher's first hole) | "Sale or rent. My salary says rent." |
-| 2 | 10.4 | No. 3's door **flap** | He steps in; four shutters flap open in turn with his head in each window (a knock, a rising note); upstairs, a SOLD strip slaps the board and a family of three hops in with their boxes; he is bundled out with a hop and their faces take the windows. After: A knocks, a different neighbour in the doorway each time | "Sold? I'm still upstairs." |
-| 3 | 16.1 | The empty lot **pop-up** | Springs by itself as he walks up (the rusher's second hole): a house stands up out of the ground; a moving truck pulls in with a low two-note horn; three boxes arc in; the sofa bonks the door frame twice, turns on end and goes in; SOLD. On its way out the truck clips the lamp's moon tag. After: A folds it flat and the next of three houses springs | "Blink and it's sold. I blinked." |
-| 4 | 21.3 | No. 7's lock **slot** | Small, an indigo roof, nobody queuing. The agent holds up an oversized key; it arcs to the lock, slides in over three frames, one tick, the door creaks open, porch lamp and window come on warm; the strip is SOLD or RENTED (as the wheel was set) with his spiky silhouette. The key springs onto his belt, where it swings. After: A locks and unlocks | "Got this one first. I run the listings." (the stop's one wink) |
-| ★ | 25 | The street lamp's cord (jump) | A cream moon tag hangs on the cord (it sways when he jumps near, the truck clips it, the glint sits on it). Tug it: the camera stands back, dusk slides across behind the roofs in six 83 ms steps, the light steps with it, the windows light right to left, a food cart rolls in with its lantern (tok-tok). It stays dusk; a second tug brings the day back | "I always check a street after dark." |
+| 1 | 5 | Listing post **wheel** | Three ratchet ticks; the post's board turns over like a card (ALL HOMES → FOR RENT → FOR SALE); a ripple runs down the street at 22 m/s: every board flips, houses not shown fold flat, shown ones hop. The first time by hand the camera stands back for 1.6 s. | "Sale or rent. My salary says rent." |
+| 2 | 15 | No. 3's door **flap** | He steps in; four shutters flap open in turn with his head in each window (a knock, a rising note); upstairs, a SOLD strip slaps the board and a family of three hops in with their boxes; he is bundled out with a hop and their faces take the windows. After: A knocks, a different neighbour in the doorway each time | "Sold? I'm still upstairs." |
+| 3 | 26.3 | The empty lot **pop-up** | A opens it: a house stands up out of the ground; a moving truck pulls in with a low two-note horn; three boxes arc in; the sofa bonks the door frame twice, turns on end and goes in; SOLD. On its way out the truck clips the lamp's moon tag. After: A folds it flat and the next of three houses springs | "Blink and it's sold. I blinked." |
+| 4 | 38 | No. 7's lock **slot** | Small, an indigo roof, nobody queuing. The agent holds up an oversized key; it arcs to the lock, slides in over three frames, one tick, the door creaks open, porch lamp and window come on warm; the strip is SOLD or RENTED (as the wheel was set) with his spiky silhouette. The key springs onto his belt, where it swings. After: A locks and unlocks | "Got this one first. I run the listings." (the stop's one wink) |
+| ★ | 45 | The street lamp's cord (jump) | A cream moon tag hangs on the cord (it sways when he jumps near, the truck clips it, the glint sits on it). Tug it: the camera stands back, dusk slides across behind the roofs in six 83 ms steps, the light steps with it, the windows light right to left, a food cart rolls in with its lantern (tok-tok). It stays dusk; a second tug brings the day back | "I always check a street after dark." |
 
-People: the agent (short, keen, indigo shirt, keys on her belt) bows at the start and runs the back lane ahead of him
-to each house, keys jingling; she pops up with the lot and cheers at No. 7. A family of three at No. 3, two movers at
+People: the agent (short, keen, indigo shirt, keys on her belt) bows at the start and goes on to the next house after he has worked one,
+or catches up if he passes her, keys jingling; she pops up with the lot and cheers at No. 7. A family of three at No. 3, two movers at
 the lot, a cart vendor at dusk. Sound: keys (pings at 2.8–4.5 kHz) mean "home"; knocks and the latch are wood; the strip
 is a fwip and a mid knock (never a low thud, which is the punch's); a sparse street bed (birds, a far tok-tok).
 Arrival tag: "Moperty · Homes for sale and for rent around my hometown. My own product." The station pop-up's front
@@ -690,3 +692,41 @@ floor, and on a phone held upright more than half the screen empty. Lead's desig
 Rule for all of it: pale tones, no coral, no cast shadows and nothing that looks workable, so the toys stay the
 brightest things on the floor. Still open: frame rate on a real phone (a stop now draws up to about 200 things a frame,
 from about 120).
+
+### Pass 13: his own pace
+
+The owner played it. The gameplay is fun; but players must be able to set their own pace while exploring, the shows
+were as long as the gaps between toys or longer, and the fix they asked for is fewer automatic interactions and
+animation only on what the player triggers. Designed and checked by the lead, with no Fable consultation.
+
+**Measured first** (`tests/pace.mjs`: seconds until a toy can be used again, against the walk to the next at 4.4 m/s).
+Five of nine shows ran longer than the walk, and four things went off unasked (the lamp, the surprise box, the listing
+wheel, the empty lot).
+
+| Toy | Show before | Walk before | Show now | Walk now |
+|---|---|---|---|---|
+| Lamp | 0 | 1.44 | 0 | 2.24 |
+| Cans | 2.85 | 1.70 | 1.88 | 2.61 |
+| Fitting room | 2.10 | 1.41 | 1.60 | 2.32 |
+| Surprise box | 1.33 | 1.43 | 0.62 | 2.34 |
+| Till | 1.97 | 1.23 | 1.60 | 2.14 |
+| Listing wheel | 0.22 | 1.42 | 0.22 | 2.28 |
+| No. 3 | 2.92 | 1.30 | 1.77 | 2.66 |
+| Empty lot | 4.92 | 1.18 | 1.93 | 2.55 |
+| No. 7 | 1.08 | 1.61 | 1.08 | 2.70 |
+
+| Was | Now |
+|---|---|
+| The lamp, the box, the listing wheel and the lot went off as he walked by | Only on A. A player who only walks sees a still street, and that is their choice |
+| Shelves stocked themselves, houses stood up, shoppers strolled, clouds and the kite drifted | They are there when he arrives and stay still |
+| The agent ran ahead and pulled him along | She moves on after he has worked something, or catches up if he passes her |
+| The platform train left after 8 s, with a countdown, ticks and a lamp | It waits, and the board says so |
+| The doors at a stop shut after 6 s | They stay open until he gets off or picks another stop on the ticket |
+
+This cuts challenge beats 1 and 3 (§2.11), which existed only to hurry him, and the "rusher's punches" of passes 9 and
+10. Holding on and letting go stay: they are the ride's own fun and cost nothing to miss. The ride keeps its clock (8 s),
+because the strap beats live in it.
+
+After: nothing goes off unasked at either stop; `tests/scene.mjs` 5 of 5 and the star, 4 of 4 and the star; the whole
+line plays through; mashing still holds 10 of 10 and lands 0 of 10; a minute at an open door and the train is still
+there. No page errors. **Still open:** whether the longer walks (2.1 to 2.7 s) feel roomy or empty to a person.

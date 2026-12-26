@@ -30,16 +30,16 @@ await waitFor(s => s.phase === 'stand', 12000); console.log(T(), 'stand'); await
 await holdUntil(((await g()).x < 0) ? 'ArrowRight' : 'ArrowLeft', s => s.near === 'doors', 6000);
 await p.keyboard.press('Space');
 await waitFor(s => s.place?.startsWith('stop-'), 6000); console.log(T(), 'first stop', (await g()).place); await p.waitForTimeout(900); await shot('08-stop');
-for (let k = 0; k < 8; k++) { const v = await g(); if (v.place?.startsWith('stop-') === false) break; await holdUntil('ArrowRight', s => s.near && s.near !== 'visit', 6000); const n = await g(); if (!n.near || n.near === 'back') break; await p.keyboard.press('Space'); await p.waitForTimeout(500); if (k === 0) await shot('09-mech'); await holdUntil('ArrowRight', s => !s.near, 2000); }
+for (let k = 0; k < 12; k++) { const v = await g(); if (v.place?.startsWith('stop-') === false) break; await holdUntil('ArrowRight', s => s.near && s.near !== 'visit', 9000); const n = await g(); if (!n.near || n.near === 'back') break; await p.keyboard.press('Space'); await p.waitForTimeout(500); if (k === 0) await shot('09-mech'); await holdUntil('ArrowRight', s => !s.near, 2000); }
 console.log(T(), 'holes', (await g()).holes);
-await holdUntil('ArrowRight', s => s.near === 'back', 8000); await shot('10-end'); await p.keyboard.press('Space');
+await holdUntil('ArrowRight', s => s.near === 'back', 16000); await shot('10-end'); await p.keyboard.press('Space');
 await waitFor(s => s.place === 'car' && !s.busy, 6000); console.log(T(), 'reboarded');
 // Ride 2: hold on during the chime.
 await waitFor(s => s.phase === 'chime', 4000); await p.waitForTimeout(300);
 await p.keyboard.press('Space'); await p.waitForTimeout(500); console.log(T(), 'holding?', (await g()).hang); await shot('11-hold');
 await waitFor(s => s.phase === 'cruise', 4000); await p.waitForTimeout(300); console.log(T(), 'after accel', await g());
 await waitFor(s => s.phase === 'stand', 12000); console.log(T(), 'stand 2');
-// Miss the stop on purpose: the doors should close and go on.
-await waitFor(s => s.phase === 'closing' || s.phase === 'chime', 20000); console.log(T(), 'stayed aboard: the doors reopened once, then the train went on');
+// Stand still: the train waits.
+await p.waitForTimeout(9000); console.log(T(), 'nine seconds later, still', (await g()).phase);
 console.log('errors', errs);
 await b.close();

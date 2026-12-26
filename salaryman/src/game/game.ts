@@ -17,7 +17,6 @@ export type Save = {
   holes: string[];          // `${row}/${id}`, in the order punched
   rides: number;            // rides started
   next: number;             // index in LINE of the station the train is heading for
-  firstStop: boolean;       // he has got off at a station at least once
   visited: StationId[];
   holds: number;            // successful strap holds
   parcels: StationId[];     // what a courier has taken to the train for him (Blibli's paid bag)
@@ -28,7 +27,7 @@ export type Save = {
 export class Game {
   stage: Stage; hero = new Hero(); fx: Fx; pins: Pins; wipe: Wipe;
   place!: Place;
-  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [], landings: 0, lamp: null, dest: null };
+  save: Save = { ticket: false, holes: [], rides: 0, next: 0, visited: [], holds: 0, parcels: [], landings: 0, lamp: null, dest: null };
   near: Mech | null = null;
   busy = false;               // a transition is playing: input waits
   time = 0;

@@ -14,7 +14,7 @@ import type { Game } from '../game/game.ts';
 // The place is the theme (homes for sale and for rent around his hometown), never the product's features.
 const INDIGO = '#3f51b5', CRIMSON = '#b3263a', MINT = '#35b58a', CREAM = '#fffaf0', INK = '#23262b', BRASS = '#d9a441';
 const V = (x: number, y: number, z = -1) => new THREE.Vector3(x, y, z);
-export const MOPERTY = { width: 31, agent: 1.6, plate: 2.6, post: 5.0, no3: 10.8, lot: 16.4, no7: 21.8, lamp: 25, small: [7.2, 8.3, 13.6, 18.8, 24.2, 27] };
+export const MOPERTY = { width: 52, agent: 1.6, plate: 2.6, post: 5.4, no3: 15, lot: 28, no7: 38, lamp: 45, small: [8, 10.6, 20.4, 23.2, 32.4, 34.8, 42, 48] };
 type Kind = 'sale' | 'rent';
 const PRICE: Record<Kind, string> = { sale: 'Rp 850jt', rent: 'Rp 3jt/bln' };
 
@@ -56,8 +56,7 @@ function smallHouse(k: Kit, x: number, kind: Kind, color: string, roof: string, 
   const win = new THREE.MeshStandardMaterial({ color: '#fdf3d0', emissive: '#000' });
   const w = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .03), win); w.position.set(-.35, .85, .56); g.add(w, box(.32, .6, .03, '#7a5a3a', .3, 0, .56));
   const b = board(kind); b.c.position.set(bx, .62, 1.05); g.add(b.c, box(.04, .66, .04, '#8a6b4a', bx, 0, 1.05));
-  g.rotation.x = -Math.PI / 2 * .96;
-  return { g, kind, b, win, up: 0, want: 0, hop: 0, x };
+  return { g, kind, b, win, up: 1, want: 1, hop: 0, x };
 }
 
 export function moperty(i: number) {
@@ -69,7 +68,7 @@ export function moperty(i: number) {
     const plate = card(1.6, .42, (g, W, H) => { rrect(g, 0, 0, W, H, 6, '#2f7d55'); label(g, 'Jl. Moperty', W / 2, H / 2, H * .5, CREAM, 'center', 700); }, { rim: .02 });
     plate.position.set(M.plate, 2.6, -1.6); k.group.add(plate, box(.06, 2.6, .06, '#5c6168', M.plate - .75, 0, -1.65));
     const kinds: Kind[] = ['sale', 'rent', 'sale', 'rent', 'sale', 'rent'];
-    const smalls = M.small.map((x, j) => smallHouse(k, x, kinds[j], ['#f4e1c1', '#d8e8d0', '#f2d0c4', '#d4dcef', '#efe3b0', '#e3d3ea'][j], ['#a0522d', '#3f7a5b', '#8f3b2b', '#35577f', '#8f6b3f', '#5a4a6a'][j], j, j === 1 ? -.75 : .8));
+    const smalls = M.small.map((x, j) => smallHouse(k, x, kinds[j % 6], ['#f4e1c1', '#d8e8d0', '#f2d0c4', '#d4dcef', '#efe3b0', '#e3d3ea'][j % 6], ['#a0522d', '#3f7a5b', '#8f3b2b', '#35577f', '#8f6b3f', '#5a4a6a'][j % 6], j, .8));
     const mode = { m: 0 as 0 | 1 | 2 };  // 0 all, 1 rent, 2 sale
     const agent = makeAgent(k); agentRef = agent;
     backdrop(k);
@@ -79,13 +78,10 @@ export function moperty(i: number) {
     houseNo3(k);
     houseNo7(k, agent, mode);
     streetLamp(k, tag, smalls, lot);
-    // The street: houses stand up as he comes near (and the wheel's folds and hops), birds now and then, a far tok-tok.
+    // The street stands as he arrives. The wheel's folds and hops; birds now and then, a far tok-tok.
     let chirp = 3, tok = 6;
-    // The first frame shows a street: the two nearest houses stand up as he steps off.
-    k.parts.push({ enter: () => { [400, 650].forEach((ms, j) => setTimeout(() => { smalls[j].want = 1; tone({ f: 520 + smalls[j].x * 18, d: .07, type: 'sine', v: .1 }); }, ms)); }, update: (dt, g) => {
+    k.parts.push({ update: dt => {
       for (const s of smalls) {
-        const shown = mode.m === 0 || (mode.m === 1 ? s.kind === 'rent' : s.kind === 'sale');
-        if (s.want === 0 && shown && Math.abs(g.hero.body.x - s.x) < 7 && s.up < .01 && !s.b.st.strip) { s.want = 1; tone({ f: 520 + s.x * 18, d: .07, type: 'sine', v: .1 }); }
         s.up += (s.want - s.up) * Math.min(1, dt * 9); if (Math.abs(s.want - s.up) < .02) s.up = s.want;
         const k2 = stepped(Math.min(1, s.up), 12, 220);
         s.g.rotation.x = -Math.PI / 2 * .96 * (1 - k2);
@@ -97,26 +93,25 @@ export function moperty(i: number) {
   }, { x: M.lamp, y: 2.1, obj: tag });
 }
 
-// The town behind the street: two ridges of hills, far roofs and palms, paper clouds and a kite over them. All pale, and
+// The town behind the street: two ridges of hills, far roofs and palms, paper clouds and a kite over them. All pale and still, and
 // behind the dusk sheet, so the evening covers them. They fill the sky on a phone held upright.
 function backdrop(k: Kit) {
-  const W = MOPERTY.width + 14, mid = MOPERTY.width / 2;
+  const W = MOPERTY.width + 16, mid = MOPERTY.width / 2;
   const ridge = (h: number, c: string, a: number, f: number, z: number) => { const m = card(W, h, (g, Wd, Ht) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, Ht); for (let j = 0; j <= 90; j++) { const t = j / 90; g.lineTo(t * Wd, Ht * (.38 - a * Math.sin(t * f) - a * .5 * Math.sin(t * f * 2.3 + 1))); } g.lineTo(Wd, Ht); g.fill(); }, { rim: 0, res: 30 }); m.position.set(mid, -.35, z); m.castShadow = false; k.group.add(m); };
   ridge(4, '#a9d3dd', .2, 17, -3.04); ridge(2.9, '#9cc9bd', .16, 26, -3.034);
   const town = card(W, 2, (g, _w, Ht) => {
     const m = Ht / 2;
-    for (let j = 0; j < 30; j++) {
+    for (let j = 0; j < 45; j++) {
       const x = (j * 1.53 + (j * 7 % 5) * .12) * m, w = (.9 + (j * 3 % 4) * .12) * m, h = (.8 + (j * 5 % 4) * .14) * m;
       if (j % 4 === 2) { g.strokeStyle = '#86b5a4'; g.lineWidth = .07 * m; g.beginPath(); g.moveTo(x, Ht); g.lineTo(x + .08 * m, Ht - 1.5 * m); g.stroke(); g.fillStyle = '#86b5a4'; for (let q = 0; q < 6; q++) { g.save(); g.translate(x + .08 * m, Ht - 1.5 * m); g.rotate(-Math.PI * q / 5); g.beginPath(); g.ellipse(.22 * m, .03 * m, .25 * m, .06 * m, .25, 0, 7); g.fill(); g.restore(); } continue; }
       g.fillStyle = '#b4d6cb'; g.fillRect(x, Ht - h, w, h); g.fillStyle = ['#c3bfa9', '#8fb9ab', '#9fbcc4'][j % 3]; g.beginPath(); g.moveTo(x - .1 * m, Ht - h); g.lineTo(x + w / 2, Ht - h - .42 * m); g.lineTo(x + w + .1 * m, Ht - h); g.fill();
     }
   }, { rim: 0, res: 50 }); town.position.set(mid, -.35, -3.028); town.castShadow = false; k.group.add(town);
-  const cloud = (x: number, y: number, s: number) => { const c = card(2.6 * s, 1 * s, (g, Wd, Ht) => { g.fillStyle = '#f4fafc'; g.beginPath(); g.roundRect(0, Ht * .55, Wd, Ht * .45, Ht * .22); g.fill(); for (const [cx, r] of [[.3, .3], [.52, .42], [.74, .26]]) { g.beginPath(); g.arc(Wd * cx, Ht * .58, Ht * r, 0, 7); g.fill(); } }, { rim: .03, res: 60 }); c.castShadow = false; c.position.set(x, y, -3.022); k.group.add(c); return { c, x }; };
-  const clouds = [[1.5, 6.9, 1.1], [6.6, 4.9, .8], [11.5, 7.4, 1], [16.4, 5.3, .9], [21, 7, 1.2], [26, 5, .8], [30.5, 7.2, 1]].map(([x, y, s]) => cloud(x, y, s));
-  const kite = new THREE.Group(); kite.position.set(9.2, 4.5, -3.015); k.group.add(kite);
+  const cloud = (x: number, y: number, s: number) => { const c = card(2.6 * s, 1 * s, (g, Wd, Ht) => { g.fillStyle = '#f4fafc'; g.beginPath(); g.roundRect(0, Ht * .55, Wd, Ht * .45, Ht * .22); g.fill(); for (const [cx, r] of [[.3, .3], [.52, .42], [.74, .26]]) { g.beginPath(); g.arc(Wd * cx, Ht * .58, Ht * r, 0, 7); g.fill(); } }, { rim: .03, res: 60 }); c.castShadow = false; c.position.set(x, y, -3.022); k.group.add(c); };
+  [[1.5, 6.9, 1.1], [6.6, 4.9, .8], [11.5, 7.4, 1], [16.4, 5.3, .9], [21, 7, 1.2], [26, 5, .8], [30.5, 7.2, 1], [35.4, 5.2, .9], [40.5, 7, 1.1], [45.6, 4.9, .8], [51, 7.3, 1]].forEach(([x, y, s]) => cloud(x, y, s));
+  const kite = new THREE.Group(); kite.position.set(13.2, 4.5, -3.015); k.group.add(kite);
   const sail = card(.6, .8, (g, Wd, Ht) => { g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(Wd / 2, 0); g.lineTo(Wd, Ht * .4); g.lineTo(Wd / 2, Ht); g.lineTo(0, Ht * .4); g.fill(); g.fillStyle = INDIGO; g.beginPath(); g.moveTo(Wd / 2, 0); g.lineTo(Wd, Ht * .4); g.lineTo(Wd / 2, Ht * .4); g.fill(); }, { rim: .02 }); sail.castShadow = false;
   const line = box(.015, 5, .003, '#eef6f8', -.9, -4.75, 0); line.rotation.z = -.36; line.castShadow = false; kite.add(sail, line);
-  k.parts.push({ update: (_dt, g) => { if (reducedMotion) return; const q = Math.floor(g.time * 12) / 12; clouds.forEach(({ c, x }, j) => (c.position.x = x + Math.sin(q * .05 + j) * .6)); kite.position.y = 4.5 + Math.sin(q * .9) * .18; kite.rotation.z = Math.sin(q * .7) * .1; } });
 }
 // Unmarked: what makes it his hometown rather than a listings page. Low rendered walls with gate posts and potted
 // plants between the houses, washing on a line, a scooter parked by the post.
@@ -129,9 +124,9 @@ function dressing(k: Kit) {
       const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 0), mat('#4f8a4f', { flatShading: true })); leaf.position.set(gx, 1.0, z); leaf.castShadow = true; k.group.add(pot, leaf);
     }
   };
-  wall(5.6, 6.6); wall(14.6, 15.3); wall(19.9, 20.4, -2.05); wall(25.8, 26.4);
+  wall(12.4, 13.6); wall(17.9, 18.8); wall(24.6, 25.3); wall(36.3, 36.9, -2.05); wall(43.4, 44.2); wall(46.2, 46.9);
   // Washing on a line between the houses behind No. 3.
-  const lx0 = 12.2, lx1 = 14.9, ly = 2.35, lz = -2.3;
+  const lx0 = 11.4, lx1 = 13.9, ly = 2.35, lz = -2.3;
   k.group.add(box(.04, ly, .04, '#8a6b4a', lx0, 0, lz), box(.04, ly, .04, '#8a6b4a', lx1, 0, lz), box(lx1 - lx0, .01, .01, '#d9cdb6', (lx0 + lx1) / 2, ly - .02, lz));
   [['#5a6aa8', .5, .42], ['#f2c230', .34, .3], ['#fffaf0', .44, .52], ['#3f7a5b', .3, .36]].forEach(([c, w, h], j) => {
     const cl = card(w as number, h as number, (g, W, H) => { g.fillStyle = c as string; g.fillRect(0, 0, W, H); g.fillStyle = '#0002'; g.fillRect(0, 0, W, H * .12); }, { rim: .008 });
@@ -143,21 +138,20 @@ function dressing(k: Kit) {
   for (const wx of [-.36, .36]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .08, 8), mat(INK, { flatShading: true })); w.rotation.x = Math.PI / 2; w.position.set(wx, .17, 0); sc.add(w); }
 }
 
-// The agent: short, keen, an indigo shirt, keys on her belt. She bows at the start of the street, then runs the back
-// lane ahead of him to the next house, keys jingling, and waits there.
+// The agent: short, keen, an indigo shirt, keys on her belt. She bows at the start of the street. Each time he
+// finishes with a place she goes on to the next one and waits there, however long he takes.
 function makeAgent(k: Kit) {
   const a = person({ shirt: INDIGO, build: 'short', temper: 'keen', hairdo: 1 }) as Folk; a.position.set(MOPERTY.agent, 0, -1.05); k.group.add(a);
   const keys = new THREE.Group(); keys.position.set(.18, .42, .03); a.add(keys);
   for (let j = 0; j < 3; j++) { const kk = box(.03, .1, .01, BRASS, (j - 1) * .035, -.06, 0); kk.rotation.z = (j - 1) * .3; keys.add(kk); }
-  const posts = [MOPERTY.agent, 6.4, 13.2, 18.6, 24.3];
+  const posts = [MOPERTY.agent, 17.6, 30.3, 40.6];
   let at = 0, run = -1, from = 0;
   const go = (n: number) => { if (n <= at || n >= posts.length) return; at = n; from = a.position.x; run = 0; jingle(4); };
-  k.parts.push({ enter: g => { a.position.x = posts[0]; at = 0; run = -1; setTimeout(() => { a.rotation.x = .25; setTimeout(() => (a.rotation.x = 0), 300); void g; }, 600); }, update: (dt, g) => {
-    // She keeps one house ahead of him.
-    const next = posts.findIndex(p => p > g.hero.body.x + .5);
-    if (next > at && g.hero.body.x > posts[at] - .3) go(Math.min(next, posts.length - 1));
+  k.parts.push({ enter: () => { a.position.x = posts[0]; at = 0; run = -1; setTimeout(() => { a.rotation.x = .25; setTimeout(() => (a.rotation.x = 0), 300); }, 600); }, update: (dt, g) => {
+    // If he walks on past her, she catches up to the next place ahead of him.
+    if (run < 0 && g.hero.body.x > a.position.x + 5) go(posts.findIndex(p => p > g.hero.body.x + 2));
     if (run >= 0) {
-      run += dt / .9; const t = Math.min(1, run);
+      run += dt / 2.2; const t = Math.min(1, run);
       a.position.x = reducedMotion ? posts[at] : from + (posts[at] - from) * t; a.position.y = reducedMotion ? 0 : Math.abs(Math.sin(t * Math.PI * 4)) * .12;
       a.scale.x = posts[at] >= from ? 1 : -1;
       keys.rotation.z = Math.sin(run * 30) * .5;
@@ -166,12 +160,12 @@ function makeAgent(k: Kit) {
   } });
   // When a strip slaps a board she hops toward it, then points on to the next house for 0.8 s.
   const react = () => { a.position.y = .2; a.scale.x = -1; setTimeout(() => { a.position.y = 0; a.scale.x = 1; a.armUp(true); jingle(3); }, 200); setTimeout(() => a.armUp(false), 1000); };
-  return { a, keys, react, hold(on: boolean) { a.armUp(on); }, cheer() { a.moment('cheer', 1.5); jingle(4); }, hop() { a.position.y = .25; setTimeout(() => (a.position.y = 0), 160); } };
+  return { a, keys, react, next: () => go(at + 1), hold(on: boolean) { a.armUp(on); }, cheer() { a.moment('cheer', 1.5); jingle(4); }, hop() { a.position.y = .25; setTimeout(() => (a.position.y = 0), 160); } };
 }
 type Agent = ReturnType<typeof makeAgent>;
 
 // 1. The listing post (wheel): ALL → RENT → SALE. The post's board turns over like a card, and a ripple runs down the
-// street: every board flips, the houses that are not shown fold flat, the shown ones hop. A walk-past turns it once.
+// street: every board flips, the houses that are not shown fold flat, the shown ones hop. Only his hand turns it.
 function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
   const x = MOPERTY.post, mx = x - .85, z = -1.25, MODES = ['ALL HOMES', 'FOR RENT', 'FOR SALE'];
   k.group.add(box(.1, 2.7, .1, '#6b5a44', x, 0, z));
@@ -181,31 +175,30 @@ function listingPost(k: Kit, smalls: Small[], mode: { m: 0 | 1 | 2 }) {
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .05, 8), mat('#d7dbe0', { flatShading: true })); disc.rotation.x = Math.PI / 2; wheel.add(disc);
   [INDIGO, MINT, CRIMSON].forEach((c, n) => { const d = new THREE.Mesh(new THREE.CircleGeometry(.06, 10), mat(c)); d.position.set(Math.sin(n * 2.094) * .16, Math.cos(n * 2.094) * .16, .03); wheel.add(d); });
   const t = k.tab('turn', .3); t.position.set(.26, .06, .04); wheel.add(t);
-  let used = false, busy = false, told = false;
-  const turn = async (g: Game, auto = false) => {
-    used = true; busy = true; t.kick(); mode.m = ((mode.m + 1) % 3) as 0 | 1 | 2;
+  let busy = false, told = false;
+  const turn = async (g: Game) => {
+    busy = true; t.kick(); mode.m = ((mode.m + 1) % 3) as 0 | 1 | 2;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
     const w0 = wheel.rotation.z, ry = sp.rotation.y; let swapped = false;
     await g.anims.play(220, kk => { const q = stepped(kk, 12, 220); wheel.rotation.z = w0 - q * 2.094; sp.rotation.y = ry + Math.round(q * 2) / 2 * Math.PI; if (q >= .5 && !swapped) { swapped = true; sign.redraw(); } });
     sp.rotation.y = 0; sign.redraw(); sfx.pop();
     // The first time by hand, the camera stands back so the ripple is seen down the street.
-    if (!auto && !told) k.view = { x: g.hero.body.x + g.stage.halfWidth(22) - 1.5, dist: 22, until: g.time + 2.2 };
+    if (!told) k.view = { x: g.hero.body.x + g.stage.halfWidth(22) - 1.5, dist: 22, until: g.time + 1.6 };
     const show = (s: Small) => mode.m === 0 || (mode.m === 1 ? s.kind === 'rent' : s.kind === 'sale');
     for (const s of smalls) {
-      void g.anims.wait(Math.max(0, s.x - x) / 10 * 1000).then(() => {
+      void g.anims.wait(Math.max(0, s.x - x) / 22 * 1000).then(() => {
         s.b.c.rotation.y = Math.PI / 2; setTimeout(() => (s.b.c.rotation.y = 0), 83);
         tone({ f: 600 + s.x * 22, d: .06, type: 'sine', v: .1 });
         if (s.b.st.strip) return;
         if (show(s)) { s.want = 1; s.hop = reducedMotion ? 0 : 1; } else s.want = 0;
       });
     }
-    if (!told) { told = true; k.tell(g, 'listing', 'Sale or rent. My salary says rent.', V(x, 2.8)); }
+    if (!told) { told = true; agentRef?.next(); k.tell(g, 'listing', 'Sale or rent. My salary says rent.', V(x, 2.8)); }
     busy = false;
   };
   k.mechs.push({ id: 'listing', x: mx, reach: 1.7, at: V(x, 3.05), label: () => `Show: ${['for rent', 'for sale', 'all homes'][mode.m]}`, on: () => !busy, use: g => turn(g) });
   const settle = new Settle();
-  k.parts.push({ tabs: [{ tab: t, x }], update: (dt, g) => {
-    if (!used && !g.busy && g.hero.body.x >= mx + 1.75) void turn(g, true);
+  k.parts.push({ tabs: [{ tab: t, x }], update: dt => {
     sp.rotation.z = settle.step(dt) * .1;
   } });
 }
@@ -238,7 +231,7 @@ function houseNo3(k: Kit) {
   const t = k.tab('left', .3); t.position.set(.05, 1.8, fz + .06); g0.add(t);
   let state: 'open' | 'sold' | 'busy' = 'open', knocks = 0;
   const swing = async (g: Game, o: THREE.Object3D, to: number, ms = 170) => { const a = o.rotation.y; await g.anims.play(ms, kk => { o.rotation.y = a + (to - a) * stepped(kk, 12, ms); }); };
-  k.mechs.push({ id: 'no3', x: x - .4, reach: 1.5, push: 2.8, at: V(x, 2.95), label: () => (state === 'open' ? 'Look inside' : 'Knock'), on: () => state !== 'busy', use: async (g: Game) => {
+  k.mechs.push({ id: 'no3', x: x - .4, reach: 1.5, push: 2, at: V(x, 2.95), label: () => (state === 'open' ? 'Look inside' : 'Knock'), on: () => state !== 'busy', use: async (g: Game) => {
     if (state === 'sold') {
       // A knock: a different neighbour in the doorway each time.
       state = 'busy'; knock(); await swing(g, doorPiv, -1.2, 120);
@@ -252,14 +245,14 @@ function houseNo3(k: Kit) {
     const head = headCard(); head.position.set(-.23, -.2, .01);
     for (let j = 0; j < 4; j++) {
       const w = wins[j]; w.face.add(head); w.face.visible = true;
-      await swing(g, w.sh, -1.7, 170); knock(); tone({ f: 523 * Math.pow(1.122, j * 2), d: .1, type: 'sine', v: .14 });
-      await g.anims.wait(reducedMotion ? 170 : 230);
+      await swing(g, w.sh, -1.7, 100); knock(); tone({ f: 523 * Math.pow(1.122, j * 2), d: .1, type: 'sine', v: .14 });
+      await g.anims.wait(90);
       if (j < 3) w.face.visible = false;
     }
     // Upstairs: someone else got it.
     slap(g, b, 'SOLD'); g.stage.shake(.15); agentRef?.react();
     folks.forEach((p, j) => { p.visible = true; p.position.set(x + 4.5 + j * .9, 0, -.95); p.setFace('smile'); boxes[j].bx.visible = true; });
-    await g.anims.play(reducedMotion ? 600 : 700, kk => {
+    await g.anims.play(420, kk => {
       folks.forEach((p, j) => { const tx = x + .1 + j * .3; p.position.x = x + 4.5 + j * .9 + (tx - (x + 4.5 + j * .9)) * kk; p.position.y = reducedMotion ? 0 : Math.abs(Math.sin(kk * Math.PI * 4 + j)) * .15; p.scale.x = -1; boxes[j].bx.position.set(p.position.x + .05, p.position.y + .55, -.85); });
     });
     folks.forEach((p, j) => { p.visible = false; boxes[j].bx.visible = false; });
@@ -269,12 +262,12 @@ function houseNo3(k: Kit) {
     folks.forEach((p, j) => { const w = wins[j + 1]; const mini = person(family[j]); mini.scale.setScalar(.42); mini.position.set(-.18, -.28, .01); mini.setFace(family[j].temper === 'sleepy' ? 'shut' : 'smile'); w.face.add(mini); w.face.visible = true; void p; });
     await swing(g, doorPiv, 0, 170); await swing(g, wins[0].sh, 0, 170);
     setTimeout(() => g.say('Sold? I’m still upstairs.'), 300);
-    state = 'sold';
+    state = 'sold'; agentRef?.next();
   } });
   k.parts.push({ tabs: [{ tab: t, x, alive: () => state === 'open' }] });
 }
 
-// 3. The empty lot (pop-up): as he walks up, a house springs up out of the ground, a truck pulls in, boxes arc in, the
+// 3. The empty lot (pop-up): A opens it: a house springs up out of the ground, a truck pulls in, boxes arc in, the
 // sofa will not go through the door until it turns on end, and a SOLD strip slaps the board. He is never stopped.
 // After that, A folds it flat and the next house springs (three in turn).
 function emptyLot(k: Kit, agent: Agent) {
@@ -310,29 +303,28 @@ function emptyLot(k: Kit, agent: Agent) {
     b.c.visible = true; b.set({ strip: '', kind: n % 2 ? 'rent' : 'sale' });
     if (Math.abs(g.hero.body.x - x) < 2.4) g.hero.hop(3);
     agent.hop();
-    // Taken before he can blink: the strip slaps 0.5 s after it stands, then his line; the truck is the aftermath.
-    await g.anims.wait(500);
+    // Taken before he can blink: the strip slaps 0.3 s after it stands, then his line; the truck is the aftermath.
+    await g.anims.wait(320);
     slap(g, b, n % 2 ? 'RENTED' : 'SOLD'); agent.react(); g.pushUntil = g.time + 1;
     if (!told) { told = true; k.tell(g, 'lot', 'Blink and it’s sold. I blinked.', V(x, 3.2)); }
-    // The truck pulls in; three boxes, then the sofa, which bonks the frame twice and goes in on end.
-    await g.anims.wait(300);
+    // The truck pulls in; three boxes, then the sofa, which bonks the frame and goes in on end.
     truckGone = false; horn2(); truck.visible = true;
     const tx = x + 2.6;
-    await g.anims.play(reducedMotion ? 10 : 500, kk => { truck.position.x = tx + (1 - kk) * 12; });
+    await g.anims.play(reducedMotion ? 10 : 240, kk => { truck.position.x = tx + (1 - kk) * 12; });
     truck.position.x = tx;
     movers.forEach((m, j) => { m.visible = true; m.position.set(tx - 1.2 - j * .6, 0, -.7); });
     const doorW = new THREE.Vector3(x, .5, z + .6);
-    for (const c of cargo) { await arc(g, c, new THREE.Vector3(tx - .6, 1, -.9), doorW, reducedMotion ? 120 : 280); noise({ d: .04, f: 600, q: 1.5, v: .2 }); }
+    await Promise.all(cargo.map((c, j) => g.anims.wait(j * 60).then(() => arc(g, c, new THREE.Vector3(tx - .6, 1, -.9), doorW, reducedMotion ? 120 : 220)).then(() => noise({ d: .04, f: 600, q: 1.5, v: .2 }))));
     sofa.visible = true; sofa.rotation.set(0, 0, 0);
-    for (let j = 0; j < 2; j++) { await g.anims.play(180, kk => { sofa.position.set(x + .55 - kk * .5, .55, z + .75); }); sfx.bonk(.3); sofa.position.x = x + .55; }
-    sofa.rotation.z = Math.PI / 2; await g.anims.play(220, kk => { sofa.position.set(x + .05, .55, z + .75 - kk * .3); }); sofa.visible = false;
+    await g.anims.play(120, kk => { sofa.position.set(x + .55 - kk * .5, .55, z + .75); }); sfx.bonk(.3);
+    sofa.rotation.z = Math.PI / 2; await g.anims.play(150, kk => { sofa.position.set(x + .05, .55, z + .75 - kk * .3); }); sofa.visible = false;
     movers.forEach(m => (m.visible = false));
-    await g.anims.wait(300);
     // The truck leaves right; on its way it clips the lamp's moon tag (a quiet note).
-    void g.anims.play(reducedMotion ? 10 : 1300, kk => { truck.position.x = tx + kk * 22; }).then(() => { truckGone = true; truck.visible = false; });
+    void g.anims.play(reducedMotion ? 10 : 560, kk => { truck.position.x = tx + kk * 22; }).then(() => { truckGone = true; truck.visible = false; });
     state = 'up';
   };
-  k.mechs.push({ id: 'lot', x: x - .3, reach: 1.4, at: V(x, 2.8), label: 'Fold it flat', on: () => state === 'up' && truckGone, use: async (g: Game) => {
+  k.mechs.push({ id: 'lot', x: x - 1.7, reach: 1.8, at: V(x, 2.8), label: () => (state === 'flat' ? 'View the lot' : 'Fold it flat'), on: () => state !== 'busy' && truckGone, use: async (g: Game) => {
+    if (state === 'flat') { t.kick(); await spring(g); agent.next(); return; }
     state = 'busy'; t.kick(); sfx.fold();
     await g.anims.play(150, kk => { leaf.rotation.x = -Math.PI / 2 * .97 * stepped(kk, 12, 150); });
     for (let r = 0; r < 4; r++) noise({ d: .04, f: 700 + r * 90, q: 2, v: .25, at: r * .07 });
@@ -340,10 +332,7 @@ function emptyLot(k: Kit, agent: Agent) {
     await g.anims.wait(300);
     await spring(g);
   } });
-  k.parts.push({ tabs: [{ tab: t, x, alive: () => state === 'up' && truckGone }], update: (_dt, g) => {
-    // It springs while he is still 3 m away, so he stops in front of it rather than in its doorway.
-    if (state === 'flat' && g.hero.body.x > x - 3) void spring(g);
-  } });
+  k.parts.push({ tabs: [{ tab: t, x, alive: () => state !== 'busy' && truckGone }] });
   return { night: () => night, setNight: (v: boolean) => { night = v; }, truckX: () => truck.position.x };
 }
 
@@ -410,7 +399,7 @@ export function keyModel(len: number) {
 // steps, the windows light right to left, a food cart rolls in with its lantern, and his porch light comes on last.
 // It stays dusk; a second tug brings the day back.
 function streetLamp(k: Kit, tag: THREE.Group, smalls: Small[], lot: ReturnType<typeof emptyLot>) {
-  const x = MOPERTY.lamp;
+  const x = MOPERTY.lamp, D0 = MOPERTY.width / 2;  // the sheet's place when it is drawn across
   k.group.add(box(.09, 3.1, .09, '#3d444e', x, 0, -1.25), box(.6, .08, .3, '#3d444e', x + .2, 3.05, -1.25));
   const glass = new THREE.MeshStandardMaterial({ color: '#fff4c2', emissive: '#000' }); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), glass); bulb.position.set(x + .35, 2.9, -1.25); k.group.add(bulb);
   // The cord and its moon tag.
@@ -418,8 +407,8 @@ function streetLamp(k: Kit, tag: THREE.Group, smalls: Small[], lot: ReturnType<t
   const moon = card(.22, .22, (c, W, H) => { c.fillStyle = '#f4ecd2'; c.beginPath(); c.arc(W / 2, H / 2, W * .45, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(W * .68, H * .4, W * .38, 0, 7); c.fill(); }, { rim: .01 });
   moon.position.set(0, -.18, .01); tag.add(moon); k.group.add(tag);
   // The dusk sheet, behind the roofs, and the food cart.
-  const dusk = card(44, 14, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1c2a4a'); gr.addColorStop(1, '#6a5a8a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.fillStyle = '#fff6d8'; for (let j = 0; j < 60; j++) c.fillRect(Math.random() * W, Math.random() * H * .75, 1, 1); }, { rim: 0, res: 12 });
-  dusk.position.set(15.5 - 44, -.3, -3.0); dusk.castShadow = false; dusk.receiveShadow = false; k.group.add(dusk);
+  const dusk = card(66, 14, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1c2a4a'); gr.addColorStop(1, '#6a5a8a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.fillStyle = '#fff6d8'; for (let j = 0; j < 60; j++) c.fillRect(Math.random() * W, Math.random() * H * .75, 1, 1); }, { rim: 0, res: 12 });
+  dusk.position.set(D0 - 66, -.3, -3.0); dusk.castShadow = false; dusk.receiveShadow = false; k.group.add(dusk);
   const cart = new THREE.Group(); cart.position.set(MOPERTY.width + 5, 0, -.9); cart.visible = false; k.group.add(cart);
   cart.add(fold(1.1, .7, .6, '#c9a36b', 0, .25, 0), box(1.2, .06, .7, '#8f3b2b', 0, 1.5, 0), box(.05, 1.25, .05, '#8a6b4a', -.5, .25, .25), box(.05, 1.25, .05, '#8a6b4a', .5, .25, .25));
   const lantern = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshStandardMaterial({ color: '#ffb469', emissive: '#ff9a3c', emissiveIntensity: .9 })); lantern.position.set(.5, 1.3, .3); cart.add(lantern);
@@ -429,12 +418,12 @@ function streetLamp(k: Kit, tag: THREE.Group, smalls: Small[], lot: ReturnType<t
   const steps = async (g: Game, on: boolean) => {
     busy = true; lot.setNight(on);
     const narrow = g.stage.halfWidth(16.5) < 6;
-    k.view = { x: narrow ? 24.5 : 22.5, dist: narrow ? 22 : 21, until: g.time + 3.4 };
+    k.view = { x: narrow ? x - .5 : x - 2.5, dist: narrow ? 22 : 21, until: g.time + 3.4 };
     tone({ f: on ? 523 : 784, d: .5, type: 'sine', v: .16 }); tone({ f: on ? 392 : 1046, d: .6, type: 'sine', v: .12, at: .15 });
     const sky0 = new THREE.Color('#bfe3f2'), sky1 = new THREE.Color('#1c2a4a');
     for (let s = 1; s <= 6; s++) {
       const k6 = on ? s / 6 : 1 - s / 6;
-      dusk.position.x = 15.5 - 44 * (1 - k6);
+      dusk.position.x = D0 - 66 * (1 - k6);
       (g.stage.scene.background as THREE.Color).copy(sky0.clone().lerp(sky1, k6)); g.stage.hemi.intensity = 1.15 - k6 * .7; g.stage.sun.intensity = 2.3 - k6 * 1.9;
       await g.anims.wait(83);
     }
