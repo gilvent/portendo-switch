@@ -672,5 +672,21 @@ unvisited stop reopens after 6 s and is left after 6 more. `tests/scene.mjs`: Bl
 and the star. A click 0.45 m up works every toy, stand and way back at both stops. All with no page errors.
 
 **Still open.** Whether a person notices the coral ring and lands one by ride 3: 0.75 s is a guess until someone plays.
-Nothing in this pass has been heard by ear or tried on a real phone. The stops are still emptier than the train
-(Blibli's back wall and the upright phone view first).
+Nothing in this pass has been heard by ear or tried on a real phone.
+
+### Pass 12: filling the stage
+
+The review found the stops emptier than the train: small objects before a large bare wall, a band of nothing under the
+floor, and on a phone held upright more than half the screen empty. Lead's design, no Fable consultation.
+
+| Item | Job | What it is now |
+|---|---|---|
+| The book's edge (every stop) | Sensation: the place is a paper object with a thickness | Under the floor's edge, five layers of page stock, the cover in the stop's trim, and the desk it lies on |
+| The upright phone (every stop) | He is the subject, not a speck in the middle | The camera comes closer (16.5 → 13.5 m) and looks higher, so he stands low and about a fifth larger and the place rises over him. Wide screens keep their framing |
+| Blibli's departments | Discovery: the kind of shop reads before any toy is touched | Five niches in relief, one behind each toy (home, food, clothes, toys, parcels), goods as silhouettes, and a picture sign hung over each |
+| Blibli's gallery | Something above for the phone; the sale felt upstairs too | A slab, a rail and shoppers over more departments. They cheer when the bell rings. On a wide screen only the rail shows, so the shoppers appear only when the camera stands back for the sale |
+| Moperty's town | His hometown, not a colour | Two ridges of hills, far roofs and palms, drifting clouds and a kite on a string, all behind the dusk sheet, which is now tall enough for a phone |
+
+Rule for all of it: pale tones, no coral, no cast shadows and nothing that looks workable, so the toys stay the
+brightest things on the floor. Still open: frame rate on a real phone (a stop now draws up to about 200 things a frame,
+from about 120).

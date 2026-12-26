@@ -18,12 +18,18 @@ export type Kit = {
   // A set piece may take the camera for a moment (the sale wave): centre x, distance, until (game time).
   view: { x: number; dist: number; until: number } | null;
 };
-export type StationLook = { floor: string; wall: string; sky: string; trim?: string };
+export type StationLook = { floor: string; wall: string; sky: string; trim?: string; glow?: number };
 export function station(i: number, width: number, look: StationLook, build: (k: Kit) => void, secret?: { x: number; y: number; obj: THREE.Object3D }): Place {
   const st = LINE[i], group = new THREE.Group(), x1 = width;
   group.add(box(x1 + 10, .4, 4.2, look.floor, x1 / 2 - 1, -.4, -.5));
   group.add(box(x1 + 10, .05, .2, look.trim ?? st.color, x1 / 2 - 1, -.02, 1.55));
-  const wall = box(x1 + 34, 6, .3, look.wall, x1 / 2, -.4, -3.2); wall.castShadow = false; group.add(wall);
+  // The wall runs past the top of any screen, so no strip of nothing shows over it.
+  const wall = box(x1 + 34, 16, .3, look.wall, x1 / 2, -.4, -3.2); wall.castShadow = false; group.add(wall);
+  if (look.glow) { const m = wall.material as THREE.MeshStandardMaterial; m.emissive.set(look.wall); m.emissiveIntensity = look.glow; }
+  // The place is a spread of a pop-up book: under the floor's edge the stacked pages, the cover, and the desk it lies on.
+  ['#f3ead8', '#d9cdb6', '#fffaf0', '#cfc3ab', '#f3ead8'].forEach((c, j) => { const p = box(x1 + 10 + (j % 2) * .12, .075, 4.2, c, x1 / 2 - 1, -.4 - (j + 1) * .075, -.5 - (j % 2) * .05); p.castShadow = false; group.add(p); });
+  group.add(box(x1 + 10.6, .13, 4.7, look.trim ?? st.color, x1 / 2 - 1, -.905, -.4));
+  const desk = box(x1 + 60, .1, 26, '#59503f', x1 / 2, -1.01, 9); desk.castShadow = false; group.add(desk);
   for (const [x, txt] of [[-2, 'Station'], [x1 + .8, 'To the trains']] as const) {
     group.add(box(1.8, 2.7, 1.4, '#3d444e', x, 0, -1.9));
     const c = card(1.9, .48, (g, W, H) => { rrect(g, 0, 0, W, H, 8, '#1d2026'); label(g, txt, W / 2, H / 2, H * .44, '#ffd27a', 'center', 600); }, { rim: .02 }); c.position.set(x, 2.85, -1.15); group.add(c);
@@ -57,9 +63,11 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
     },
     exit(g: Game) { parts.forEach(p => p.exit?.(g)); },
     camera(g: Game) {
-      if (kit.view && g.time < kit.view.until) { g.stage.want = { x: kit.view.x, y: 1.95, z: 0, dist: kit.view.dist, pitch: .11, yaw: 0 }; return; }
-      const dist = 16.5 / (g.time < g.pushUntil && !reducedMotion ? 1.12 : 1);
-      const hw = g.stage.halfWidth(16.5), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.hero.body.x + lead)), y: 1.95, z: 0, dist, pitch: .11, yaw: 0 }; },
+      // On a phone held upright he stands low and larger, and the place rises over him.
+      const tall = g.stage.tall, D = 16.5 - 3 * tall, y = (d: number) => 1.95 + tall * d * .1;
+      if (kit.view && g.time < kit.view.until) { g.stage.want = { x: kit.view.x, y: y(kit.view.dist), z: 0, dist: kit.view.dist, pitch: .11, yaw: 0 }; return; }
+      const dist = D / (g.time < g.pushUntil && !reducedMotion ? 1.12 : 1);
+      const hw = g.stage.halfWidth(D), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.hero.body.x + lead)), y: y(D), z: 0, dist, pitch: .11, yaw: 0 }; },
     update(dt: number, g: Game) {
       for (const p of parts) {
         p.update?.(dt, g);

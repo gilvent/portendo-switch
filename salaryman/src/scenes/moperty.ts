@@ -64,7 +64,7 @@ export function moperty(i: number) {
   const M = MOPERTY;
   const tag = new THREE.Group(); tag.position.set(M.lamp, 2.1, -.9);
   (window as unknown as { __bell: number }).__bell = M.lamp;
-  return station(i, M.width, { floor: '#c9c2b2', wall: '#bfe3f2', sky: '#bfe3f2', trim: '#8a8577' }, k => {
+  return station(i, M.width, { floor: '#c9c2b2', wall: '#bfe3f2', sky: '#bfe3f2', trim: '#8a8577', glow: .25 }, k => {
     // The street plate: the place's name, as a shop's fascia is Blibli's.
     const plate = card(1.6, .42, (g, W, H) => { rrect(g, 0, 0, W, H, 6, '#2f7d55'); label(g, 'Jl. Moperty', W / 2, H / 2, H * .5, CREAM, 'center', 700); }, { rim: .02 });
     plate.position.set(M.plate, 2.6, -1.6); k.group.add(plate, box(.06, 2.6, .06, '#5c6168', M.plate - .75, 0, -1.65));
@@ -72,6 +72,7 @@ export function moperty(i: number) {
     const smalls = M.small.map((x, j) => smallHouse(k, x, kinds[j], ['#f4e1c1', '#d8e8d0', '#f2d0c4', '#d4dcef', '#efe3b0', '#e3d3ea'][j], ['#a0522d', '#3f7a5b', '#8f3b2b', '#35577f', '#8f6b3f', '#5a4a6a'][j], j, j === 1 ? -.75 : .8));
     const mode = { m: 0 as 0 | 1 | 2 };  // 0 all, 1 rent, 2 sale
     const agent = makeAgent(k); agentRef = agent;
+    backdrop(k);
     dressing(k);
     listingPost(k, smalls, mode);
     const lot = emptyLot(k, agent);
@@ -96,6 +97,27 @@ export function moperty(i: number) {
   }, { x: M.lamp, y: 2.1, obj: tag });
 }
 
+// The town behind the street: two ridges of hills, far roofs and palms, paper clouds and a kite over them. All pale, and
+// behind the dusk sheet, so the evening covers them. They fill the sky on a phone held upright.
+function backdrop(k: Kit) {
+  const W = MOPERTY.width + 14, mid = MOPERTY.width / 2;
+  const ridge = (h: number, c: string, a: number, f: number, z: number) => { const m = card(W, h, (g, Wd, Ht) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, Ht); for (let j = 0; j <= 90; j++) { const t = j / 90; g.lineTo(t * Wd, Ht * (.38 - a * Math.sin(t * f) - a * .5 * Math.sin(t * f * 2.3 + 1))); } g.lineTo(Wd, Ht); g.fill(); }, { rim: 0, res: 30 }); m.position.set(mid, -.35, z); m.castShadow = false; k.group.add(m); };
+  ridge(4, '#a9d3dd', .2, 17, -3.04); ridge(2.9, '#9cc9bd', .16, 26, -3.034);
+  const town = card(W, 2, (g, _w, Ht) => {
+    const m = Ht / 2;
+    for (let j = 0; j < 30; j++) {
+      const x = (j * 1.53 + (j * 7 % 5) * .12) * m, w = (.9 + (j * 3 % 4) * .12) * m, h = (.8 + (j * 5 % 4) * .14) * m;
+      if (j % 4 === 2) { g.strokeStyle = '#86b5a4'; g.lineWidth = .07 * m; g.beginPath(); g.moveTo(x, Ht); g.lineTo(x + .08 * m, Ht - 1.5 * m); g.stroke(); g.fillStyle = '#86b5a4'; for (let q = 0; q < 6; q++) { g.save(); g.translate(x + .08 * m, Ht - 1.5 * m); g.rotate(-Math.PI * q / 5); g.beginPath(); g.ellipse(.22 * m, .03 * m, .25 * m, .06 * m, .25, 0, 7); g.fill(); g.restore(); } continue; }
+      g.fillStyle = '#b4d6cb'; g.fillRect(x, Ht - h, w, h); g.fillStyle = ['#c3bfa9', '#8fb9ab', '#9fbcc4'][j % 3]; g.beginPath(); g.moveTo(x - .1 * m, Ht - h); g.lineTo(x + w / 2, Ht - h - .42 * m); g.lineTo(x + w + .1 * m, Ht - h); g.fill();
+    }
+  }, { rim: 0, res: 50 }); town.position.set(mid, -.35, -3.028); town.castShadow = false; k.group.add(town);
+  const cloud = (x: number, y: number, s: number) => { const c = card(2.6 * s, 1 * s, (g, Wd, Ht) => { g.fillStyle = '#f4fafc'; g.beginPath(); g.roundRect(0, Ht * .55, Wd, Ht * .45, Ht * .22); g.fill(); for (const [cx, r] of [[.3, .3], [.52, .42], [.74, .26]]) { g.beginPath(); g.arc(Wd * cx, Ht * .58, Ht * r, 0, 7); g.fill(); } }, { rim: .03, res: 60 }); c.castShadow = false; c.position.set(x, y, -3.022); k.group.add(c); return { c, x }; };
+  const clouds = [[1.5, 6.9, 1.1], [6.6, 4.9, .8], [11.5, 7.4, 1], [16.4, 5.3, .9], [21, 7, 1.2], [26, 5, .8], [30.5, 7.2, 1]].map(([x, y, s]) => cloud(x, y, s));
+  const kite = new THREE.Group(); kite.position.set(9.2, 4.5, -3.015); k.group.add(kite);
+  const sail = card(.6, .8, (g, Wd, Ht) => { g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(Wd / 2, 0); g.lineTo(Wd, Ht * .4); g.lineTo(Wd / 2, Ht); g.lineTo(0, Ht * .4); g.fill(); g.fillStyle = INDIGO; g.beginPath(); g.moveTo(Wd / 2, 0); g.lineTo(Wd, Ht * .4); g.lineTo(Wd / 2, Ht * .4); g.fill(); }, { rim: .02 }); sail.castShadow = false;
+  const line = box(.015, 5, .003, '#eef6f8', -.9, -4.75, 0); line.rotation.z = -.36; line.castShadow = false; kite.add(sail, line);
+  k.parts.push({ update: (_dt, g) => { if (reducedMotion) return; const q = Math.floor(g.time * 12) / 12; clouds.forEach(({ c, x }, j) => (c.position.x = x + Math.sin(q * .05 + j) * .6)); kite.position.y = 4.5 + Math.sin(q * .9) * .18; kite.rotation.z = Math.sin(q * .7) * .1; } });
+}
 // Unmarked: what makes it his hometown rather than a listings page. Low rendered walls with gate posts and potted
 // plants between the houses, washing on a line, a scooter parked by the post.
 function dressing(k: Kit) {
@@ -396,7 +418,7 @@ function streetLamp(k: Kit, tag: THREE.Group, smalls: Small[], lot: ReturnType<t
   const moon = card(.22, .22, (c, W, H) => { c.fillStyle = '#f4ecd2'; c.beginPath(); c.arc(W / 2, H / 2, W * .45, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(W * .68, H * .4, W * .38, 0, 7); c.fill(); }, { rim: .01 });
   moon.position.set(0, -.18, .01); tag.add(moon); k.group.add(tag);
   // The dusk sheet, behind the roofs, and the food cart.
-  const dusk = card(44, 6, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1c2a4a'); gr.addColorStop(1, '#6a5a8a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.fillStyle = '#fff6d8'; for (let j = 0; j < 60; j++) c.fillRect(Math.random() * W, Math.random() * H * .5, 1, 1); }, { rim: 0, res: 12 });
+  const dusk = card(44, 14, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1c2a4a'); gr.addColorStop(1, '#6a5a8a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.fillStyle = '#fff6d8'; for (let j = 0; j < 60; j++) c.fillRect(Math.random() * W, Math.random() * H * .75, 1, 1); }, { rim: 0, res: 12 });
   dusk.position.set(15.5 - 44, -.3, -3.0); dusk.castShadow = false; dusk.receiveShadow = false; k.group.add(dusk);
   const cart = new THREE.Group(); cart.position.set(MOPERTY.width + 5, 0, -.9); cart.visible = false; k.group.add(cart);
   cart.add(fold(1.1, .7, .6, '#c9a36b', 0, .25, 0), box(1.2, .06, .7, '#8f3b2b', 0, 1.5, 0), box(.05, 1.25, .05, '#8a6b4a', -.5, .25, .25), box(.05, 1.25, .05, '#8a6b4a', .5, .25, .25));

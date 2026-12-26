@@ -59,6 +59,8 @@ export class Stage {
   nudge(x: number, y: number) { if (!reducedMotion) { this.kick.x += x; this.kick.y += y; } }
   // Half the width of floor the camera sees at a distance.
   halfWidth(dist: number) { return dist * Math.tan(this.camera.fov / 2 * Math.PI / 180) * this.camera.aspect; }
+  // How upright the screen is: 0 from a square up, 1 on a phone held upright. Scenes frame closer and stand lower on it.
+  get tall() { return clamp((1 - this.camera.aspect) / .35, 0, 1); }
   snap() { Object.assign(this.rig, this.want); }
   update(dt: number) {
     this.t += dt;

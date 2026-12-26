@@ -15,7 +15,7 @@ import type { Game } from '../game/game.ts';
 const BLUE = '#0092da', SUN = '#f6b73c', MINT = '#35b58a', CREAM = '#fffaf0', INK = '#23262b';
 const V = (x: number, y: number, z = -1) => new THREE.Vector3(x, y, z);
 export const BLIBLI = { width: 38, greeter: 1.6, lamp: 4.5, shelfA: 8, cans: 11, shelfB: 14.3, fitting: 17.5, box: 24, shelfC: 27.2, till: 30, courier: 32.4, bell: 33 };
-const shop = { sale: false, redraws: [] as (() => void)[], clip: null as (() => void) | null };
+const shop = { sale: false, redraws: [] as (() => void)[], clip: null as (() => void) | null, cheer: null as (() => void) | null };
 
 // Anything that goes in the bag: a group whose origin is its bottom, so it stacks.
 function item(m: THREE.Object3D, h: number, kind: string) { const g = new THREE.Group(); g.add(m); return Object.assign(g, { h, kind }); }
@@ -82,10 +82,11 @@ export function blibli(i: number) {
   shop.sale = false; shop.redraws = [];
   const bell = new THREE.Group(); bell.position.set(B.bell, 2.75, -.4);
   (window as unknown as { __bell: number }).__bell = B.bell;
-  return station(i, B.width, { floor: '#e8e1d3', wall: '#f4f1ea', sky: '#d8ecf6' }, k => {
+  return station(i, B.width, { floor: '#e8e1d3', wall: '#f4f1ea', sky: '#d8ecf6', glow: .2 }, k => {
     const bag = makeBag(k);
     k.parts.push({ enter: g => { g.hero.group.add(bag.g); }, exit: g => { g.hero.group.remove(bag.g); }, update: (dt, g) => bag.update(dt, g) });
     fascia(k);
+    store(k);
     greeter(k, bag);
     lamp(k, bag);
     const shelves = [shelf(k, B.shelfA, [MINT, SUN, '#7b4b8f', BLUE]), shelf(k, B.shelfB, [SUN, '#b3263a', MINT, '#8fd3f4']), shelf(k, B.shelfC, ['#7b4b8f', BLUE, SUN, MINT])];
@@ -97,9 +98,57 @@ export function blibli(i: number) {
     flashSale(k, bell, shelves);
   }, { x: B.bell, y: 2.75, obj: bell });
 }
+// The shop behind the shop: a department in relief behind each toy, its sign hung from the gallery, and the gallery
+// itself with shoppers along the rail. All in pale tones, so the toys stay the brightest things on the floor. A phone
+// held upright sees the whole gallery; a wide screen sees its edge. When the sale bell rings, upstairs cheers.
+type Dept = 'home' | 'food' | 'wear' | 'toys' | 'post';
+function store(k: Kit) {
+  const B = BLIBLI, W = B.width, mid = W / 2;
+  // Skirting, and a rail the departments stand under.
+  k.group.add(box(W + 8, .28, .12, '#d3c7b2', mid, 0, -3), box(W + 8, .08, .05, '#d9cebb', mid, 3.2, -3.03));
+  const TONE: Record<Dept, [string, string]> = { home: ['#cfe3d8', '#a9cbb9'], food: ['#f0e0b8', '#dcc489'], wear: ['#e0d3e8', '#c2aed0'], toys: ['#cfe2ee', '#a5c8dd'], post: ['#ecd9cd', '#d3b5a3'] };
+  const goods: Record<Dept, (g: CanvasRenderingContext2D, x: number, y: number, s: number, j: number) => void> = {
+    home: (g, x, y, s, j) => { if (j % 3 === 1) { g.beginPath(); g.moveTo(x - s * .3, y - s * .4); g.lineTo(x + s * .3, y - s * .4); g.lineTo(x + s * .18, y - s * .85); g.lineTo(x - s * .18, y - s * .85); g.fill(); g.fillRect(x - s * .04, y - s * .4, s * .08, s * .4); } else if (j % 3 === 2) { g.beginPath(); g.ellipse(x, y - s * .3, s * .24, s * .3, 0, 0, 7); g.fill(); g.fillRect(x - s * .08, y - s * .75, s * .16, s * .3); } else g.fillRect(x - s * .3, y - s * .5, s * .6, s * .5); },
+    food: (g, x, y, s, j) => { if (j % 2) { g.fillRect(x - s * .2, y - s * .6, s * .4, s * .6); } else { g.fillRect(x - s * .14, y - s * .5, s * .28, s * .5); g.fillRect(x - s * .06, y - s * .8, s * .12, s * .3); } },
+    wear: (g, x, y, s, j) => { g.beginPath(); g.moveTo(x - s * .16, y - s * .85); g.lineTo(x + s * .16, y - s * .85); g.lineTo(x + s * .42, y - s * .6); g.lineTo(x + s * .3, y - s * .45); g.lineTo(x + s * .2, y - s * .52); g.lineTo(x + s * (j % 2 ? .34 : .2), y); g.lineTo(x - s * (j % 2 ? .34 : .2), y); g.lineTo(x - s * .2, y - s * .52); g.lineTo(x - s * .3, y - s * .45); g.lineTo(x - s * .42, y - s * .6); g.fill(); },
+    toys: (g, x, y, s, j) => { if (j % 2) { g.beginPath(); g.arc(x, y - s * .3, s * .3, 0, 7); g.fill(); } else { g.beginPath(); g.arc(x, y - s * .28, s * .28, 0, 7); g.arc(x, y - s * .68, s * .2, 0, 7); g.fill(); g.beginPath(); g.arc(x - s * .17, y - s * .85, s * .08, 0, 7); g.arc(x + s * .17, y - s * .85, s * .08, 0, 7); g.fill(); } },
+    post: (g, x, y, s, j) => { const h = j % 2 ? .45 : .7; g.fillRect(x - s * .36, y - s * h, s * .72, s * h); g.save(); g.fillStyle = '#fffaf066'; g.fillRect(x - s * .06, y - s * h, s * .12, s * h); g.restore(); }
+  };
+  // One department: a niche with a paler reveal, three boards, and its goods as cut silhouettes.
+  const niche = (x: number, y: number, w: number, h: number, d: Dept, rows: number) => {
+    const [pale, deep] = TONE[d];
+    const c = card(w, h, (g, Wd, Ht) => {
+      const m = Wd / w; rrect(g, 0, 0, Wd, Ht, .12 * m, '#fdf8ee'); rrect(g, .1 * m, .1 * m, Wd - .2 * m, Ht - .1 * m, .08 * m, pale);
+      g.fillStyle = '#0000000d'; g.fillRect(.1 * m, .1 * m, Wd - .2 * m, .14 * m); g.fillRect(.1 * m, .1 * m, .1 * m, Ht);
+      const rh = (Ht - .2 * m) / rows;
+      for (let r = 0; r < rows; r++) {
+        const by = .14 * m + rh * (r + 1) - .06 * m, n = Math.floor((w - .5) / .62);
+        g.fillStyle = deep; for (let j = 0; j < n; j++) if ((j * 5 + r * 3) % 7 !== 3) goods[d](g, (.5 + j * .62) * m, by, .56 * m, j + r);
+        g.fillStyle = '#fdf8ee'; g.fillRect(.1 * m, by, Wd - .2 * m, .05 * m);
+      }
+    }, { rim: 0, res: 80 });
+    c.position.set(x, y, -3.02); c.castShadow = false; k.group.add(c);
+  };
+  const DEPTS: [number, number, Dept][] = [[B.lamp + 1.9, 5.4, 'home'], [B.cans + 1.3, 5.6, 'food'], [B.fitting + 1.2, 5, 'wear'], [B.box + .1, 5.2, 'toys'], [B.till + .6, 5.4, 'post']];
+  for (const [x, w, d] of DEPTS) {
+    niche(x, .28, w, 2.75, d, 3); niche(x, 6.35, w, 2.1, d, 2);
+    // Its sign, hung on two cords from the gallery: a picture, no words.
+    const sign = new THREE.Group(); sign.position.set(x, 4.75, -2.35); k.group.add(sign);
+    const s = card(.95, .8, (g, Wd, Ht) => { rrect(g, 0, 0, Wd, Ht, 12, TONE[d][1]); g.fillStyle = CREAM; goods[d](g, Wd / 2, Ht * .84, Ht * .74, d === 'home' ? 1 : 0); }, { rim: .03 }); s.position.y = -.95;
+    sign.add(s, box(.02, .3, .02, '#b9ae9b', -.3, -.2, 0), box(.02, .3, .02, '#b9ae9b', .3, -.2, 0));
+  }
+  // The gallery: a slab, a rail of cut balusters, and shoppers leaning on it.
+  k.group.add(fold(W + 8, .3, .9, '#e9e0cf', mid, 4.75, -2.65), box(W + 8, .07, .1, '#c4b9a5', mid, 5.75, -2.25));
+  const posts = card(6, .7, (g, Wd, Ht) => { g.fillStyle = '#d3c7b2'; for (let j = 0; j < 20; j++) g.fillRect((j + .4) * Wd / 20, 0, Wd / 20 * .2, Ht); }, { rim: 0, res: 40 });
+  for (let j = 0; j * 6 < W + 8; j++) { const p = j ? posts.clone() : posts; p.position.set(-1 + j * 6, 5.05, -2.25); p.castShadow = false; k.group.add(p); }
+  const up = [2.6, 9.4, 15.2, 20.8, 26.6, 33].map((x, j) => { const c = person(CROWD[(j * 2 + 1) % CROWD.length]); c.position.set(x, 5.05, -2.5); if (j % 2) c.scale.x = -1; k.group.add(c); return c; });
+  // A wide screen would cut them off at the knee, so there they show only when the camera stands back for the sale.
+  k.parts.push({ update: (_dt, g) => { const on = g.stage.tall > .4 || (!!k.view && g.time < k.view.until); up.forEach(c => (c.visible = on)); } });
+  shop.cheer = () => up.forEach((c, j) => setTimeout(() => c.moment('cheer', 2.4), 200 + j * 90));
+}
 function fascia(k: Kit) {
   const c = card(2.6, .8, (g, W, H) => { rrect(g, 0, 0, W, H, 22, BLUE); label(g, 'blibli', W / 2, H * .52, H * .6, CREAM, 'center', 700); }, { rim: .03 });
-  c.position.set(3.4, 3.05, -3); k.group.add(c);
+  c.position.set(3.4, 3.05, -2.88); k.group.add(c);
 }
 // The greeter at the door bows, and a flat bag hops onto his arm and pops open. It says "shop" in the first second.
 function greeter(k: Kit, bag: Bag) {
@@ -508,6 +557,7 @@ function flashSale(k: Kit, bell: THREE.Group, shelves: ReturnType<typeof shelf>[
       if (!rung) { rung = true; k.tell(g, 'bell', 'Flash sale! Who rang that? Oh. Me.', V(B.bell - 1, 3.5, -.4), true); }
       // The wave of flags, right to left.
       k.view = { x: 29, dist: 22, until: g.time + 2.6 };
+      shop.cheer?.();
       flags.forEach((p, j) => { const at = Math.max(0, B.bell - xs[j]) / 14; void g.anims.wait(at * 1000).then(() => { p.visible = true; return g.anims.play(180, kk => { p.rotation.x = -Math.PI / 2 * (1 - stepped(kk, 12, 180)); }); }).then(() => { tone({ f: 500 + xs[j] * 9, to: (500 + xs[j] * 9) * 1.6, d: .09, type: 'sine', v: .28 }); g.fx.burst(xs[j], 2.8, -2.6, [SUN, CREAM], 10, .7); if (j === 0) { shop.sale = true; shop.redraws.forEach(f => f()); } }); });
     }
     sw += (-swing * 40 - sw * 3) * dt; swing += sw * dt; bell.rotation.z = reducedMotion ? 0 : swing * .4;
