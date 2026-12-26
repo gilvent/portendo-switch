@@ -6,10 +6,10 @@ import { platform } from './scenes/platform.ts';
 import { trainCar } from './scenes/car.ts';
 import { blibli } from './scenes/blibli.ts';
 import { moperty } from './scenes/moperty.ts';
-import { radjastone } from './scenes/radjastone.ts';
 import { home } from './scenes/home.ts';
 import { EndCard } from './game/card.ts';
-const sceneFor = (i: number) => (i === 3 ? home() : [blibli, moperty, radjastone][i](i));
+const STOPS = { blibli, moperty, home };
+const sceneFor = (i: number) => STOPS[LINE[i].id](i);
 import { sfx } from './game/sfx.ts';
 import { mark, rec } from './core/audio.ts';
 import { LINE } from './game/content.ts';
@@ -37,7 +37,7 @@ void ticket;
 const params = new URLSearchParams(location.search);
 // ?at=car or ?at=blibli: start docked, somewhere down the line (for testing and deep links).
 const at = params.get('at');
-if (at) { shell.setDocked(); game.save.ticket = true; if (at === 'car') { if (params.get('next')) game.save.next = +params.get('next')!; void game.go(car, params.get('next') ? 'stop' : 'platform', false); } else { const i = ['blibli', 'moperty', 'radjastone', 'home'].indexOf(at); game.save.next = Math.max(0, i); void game.go(sceneFor(Math.max(0, i)), null, false); }
+if (at) { shell.setDocked(); game.save.ticket = true; if (at === 'car') { if (params.get('next')) game.save.next = +params.get('next')!; void game.go(car, params.get('next') ? 'stop' : 'platform', false); } else { const i = LINE.findIndex(l => l.id === at); game.save.next = Math.max(0, i); void game.go(sceneFor(Math.max(0, i)), null, false); }
   if (params.get('next')) game.save.next = +params.get('next')!; }
 else if (LINE.some(l => `#${l.id}` === location.hash)) {
   // A link to a stop (#moperty): ticket in hand, already riding the express, two seconds from the doors.

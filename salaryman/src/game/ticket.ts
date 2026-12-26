@@ -47,6 +47,8 @@ export class Ticket {
   // heading for; ↑/↓ or a tap moves it, A or a second tap rides there (an express ride past the stops between).
   // Row r of the front is LINE[r - 1]; the last row is the terminus, which has no holes.
   private pick: number | null = null; private armed = false;
+  // At the terminus no train is coming: the ticket is only a ticket.
+  private ended() { return this.g.place?.id === 'home'; }
   private pitch() { return matchMedia('(pointer: coarse)').matches ? 46 : 26; }
   private rows(): Row[] { return [...ROWS.map(r => this.rowData(r.id)), { label: LINE[LINE.length - 1].name, round: 0, star: 0, gotRound: 0, gotStar: 0 }]; }
   private drawFront() {
@@ -54,7 +56,7 @@ export class Ticket {
     const pick = taken || this.pick == null ? null : this.pick + 1;
     const f = this.big.querySelector<HTMLElement>('.tk-front')!;
     f.innerHTML = front(PERSON, rows, { bite: this.bitten, pitch, pick, armed: this.armed }) +
-      `<div class="tk-rowhits">${LINE.map((st, i) => `<button class="tk-row" data-li="${i}" aria-label="Ride to ${st.name}" style="top:${((126 + (i + 1) * pitch - pitch / 2) / H * 100).toFixed(2)}%;height:${(pitch / H * 100).toFixed(2)}%"></button>`).join('')}</div>`;
+      `<div class="tk-rowhits">${(this.ended() ? [] : LINE).map((st, i) => `<button class="tk-row" data-li="${i}" aria-label="Ride to ${st.name}" style="top:${((126 + (i + 1) * pitch - pitch / 2) / H * 100).toFixed(2)}%;height:${(pitch / H * 100).toFixed(2)}%"></button>`).join('')}</div>`;
     this.big.querySelector<HTMLElement>('.tk-card')!.style.setProperty('--ar', (380 / H).toFixed(4));
     if (this.backH !== H) { this.backH = H; this.drawBack(); }
   }
@@ -63,7 +65,7 @@ export class Ticket {
     if (li === this.pick && (this.armed || input.source !== 'touch')) { this.ride(li); return; }
     this.pick = li; this.armed = true; sfx.tick(); this.drawFront();
   }
-  private step(d: number) { const n = LINE.length; this.pick = ((this.pick ?? 0) + d + n) % n; this.armed = false; sfx.tick(); this.drawFront(); }
+  private step(d: number) { if (this.ended()) return; const n = LINE.length; this.pick = ((this.pick ?? 0) + d + n) % n; this.armed = false; sfx.tick(); this.drawFront(); }
   // Ride there: the reader's beep, and the ticket puts itself away. The natural next stop is no detour.
   private ride(li: number) {
     const nat = this.g.natural();
@@ -90,7 +92,7 @@ export class Ticket {
   }
   private hint() {
     const src = (window as unknown as { __input?: { source: string } }).__input?.source;
-    this.big.querySelector('.tk-hint')!.textContent = src === 'touch' ? 'Tap a stop to ride there · tap the stub to flip' : '↑↓ pick a stop · A ride there · X flip · B put away';
+    this.big.querySelector('.tk-hint')!.textContent = this.ended() ? (src === 'touch' ? 'Tap to flip' : 'X flip · B put away') : src === 'touch' ? 'Tap a stop to ride there · tap the stub to flip' : '↑↓ pick a stop · A ride there · X flip · B put away';
   }
   // The ticket feeds out of the gate's reader: on its side, coral stub first, a quarter at a time with the printer's
   // chatter (four 83 ms steps), then it lifts and turns flat to be read. The tab he pressed comes out as its stub.
@@ -109,7 +111,7 @@ export class Ticket {
   }
   open(s: 'front' | 'back') {
     if (!this.g.save.ticket) return;
-    if (this.state !== 'front' && this.state !== 'back') { this.pick = this.g.save.dest ?? this.g.natural(); this.armed = false; }
+    if (this.state !== 'front' && this.state !== 'back') { this.pick = this.ended() ? null : this.g.save.dest ?? this.g.natural(); this.armed = false; }
     this.drawFront(); this.hint(); sfx.paper();
     this.state = s; this.el.dataset.state = s;
   }

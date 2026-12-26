@@ -93,6 +93,8 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   group.add(tg);
   // The door mark on the floor.
   const mark = box(1.3, .015, .5, '#f2c230', P.doorX, 0, -1.7); group.add(mark);
+  // A rail closes the platform just past the door: holding → ends in front of it.
+  group.add(box(.1, 1, .1, '#3d444e', P.doorX + 1.2, 0, -.5), box(.1, 1, .1, '#3d444e', P.doorX + 1.2, 0, .5), box(.08, .1, 1.1, '#35b58a', P.doorX + 1.2, .9, 0));
   let doorOpen = 0, lastTick = -1, gust = 0, called = false, flash = 0, squealed = false, littered = false, lurched = false;
   // The air a train pushes, and its wheels on the rail: two held sounds set every frame.
   const windBed = bed(700, .6, 'platform:wind'), railBed = bed(380, .7, 'platform:rail');
@@ -102,7 +104,7 @@ export function platform(): Place & { train: { state: TrainState; x: number; t: 
   // A stop picked on the ticket flaps onto the board's top line.
   const onEv = (e: string, d?: unknown) => { if (e === 'no-ticket') noTicket = true; if (e === 'dest') { boardTo = d == null ? `To ${LINE[0].name}` : `To ${LINE[d as number].name} · EXP`; boardCard.redraw(); sfx.paper(); } };
   const self = {
-    id: 'platform', group, lane: { x0: -7.4, x1: 7.4, z: 0 }, solids: [gateSolid] as Solid[], mechs: [tap, door], train,
+    id: 'platform', group, lane: { x0: -7.4, x1: P.doorX + .9, z: 0 }, solids: [gateSolid] as Solid[], mechs: [tap, door], train,
     enter(g: Game) { g.listeners.add(onEv); g.hero.place(-6.6, 0, 1); g.stage.scene.background = new THREE.Color('#2a2e35'); say('Walk to the gate', input.source === 'touch' ? 'tap floor' : '→'); },
     exit(g: Game) { g.listeners.delete(onEv); windBed.set(0); railBed.set(0); },
     camera(g: Game) { g.stage.want = { x: .2, y: 2.2, z: 0, dist: 16.5, pitch: .1, yaw: 0 }; },

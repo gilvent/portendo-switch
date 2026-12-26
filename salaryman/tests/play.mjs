@@ -40,6 +40,6 @@ await p.keyboard.press('Space'); await p.waitForTimeout(500); console.log(T(), '
 await waitFor(s => s.phase === 'cruise', 4000); await p.waitForTimeout(300); console.log(T(), 'after accel', await g());
 await waitFor(s => s.phase === 'stand', 12000); console.log(T(), 'stand 2');
 // Miss the stop on purpose: the doors should close and go on.
-await waitFor(s => s.phase === 'closing' || s.phase === 'chime', 12000); console.log(T(), 'missed stop -> train goes on');
+await waitFor(s => s.phase === 'closing' || s.phase === 'chime', 20000); console.log(T(), 'stayed aboard: the doors reopened once, then the train went on');
 console.log('errors', errs);
 await b.close();

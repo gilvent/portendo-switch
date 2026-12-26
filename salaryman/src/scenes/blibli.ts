@@ -115,7 +115,7 @@ function greeter(k: Kit, bag: Bag) {
 // 1. The lamp carousel (wheel): the wheel ratchets the lamp through its colours, and a boxed lamp of that colour hops
 // into the bag.
 const VARIANTS = [{ c: BLUE, price: 349 }, { c: MINT, price: 349 }, { c: SUN, price: 379 }];
-function lampModel(color: string) {
+export function lampModel(color: string) {
   const g = new THREE.Group(), m = mat(color), sm = mat(color, { side: THREE.DoubleSide });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, .08, 20), m); base.position.y = .04;
   const arm = new THREE.Mesh(new THREE.BoxGeometry(.05, .55, .05), m); arm.position.set(.05, .33, 0); arm.rotation.z = -.25;
@@ -149,7 +149,7 @@ function lamp(k: Kit, bag: Bag) {
   // itself and the lamp follows him into the bag (quietly: no burst; the surprise box stays the surprise).
   let used = false;
   const turn = async (g: Game, auto = false) => {
-    used = true; n = (n + 1) % 3; t.kick();
+    used = true; n = (n + 1) % 3; t.kick(); g.save.lamp = VARIANTS[n].c;
     const from = wheel.rotation.z;
     [0, .07, .14].forEach(at => tone({ f: 2400, d: .025, type: 'square', v: .06, at }));
     // The lamp turns over like a card in three poses (face, edge, back) and comes round in the next colour.

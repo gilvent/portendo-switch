@@ -21,12 +21,14 @@ export type Save = {
   visited: StationId[];
   holds: number;            // successful strap holds
   parcels: StationId[];     // what a courier has taken to the train for him (Blibli's paid bag)
+  landings: number;         // straps let go at the right moment: he landed at the doors
+  lamp: string | null;      // the colour of the lamp he last picked at Blibli (it lights his window at the end)
   dest: number | null;      // a stop picked on the ticket: the train runs express there, past the others
 };
 export class Game {
   stage: Stage; hero = new Hero(); fx: Fx; pins: Pins; wipe: Wipe;
   place!: Place;
-  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [], dest: null };
+  save: Save = { ticket: false, holes: [], rides: 0, next: 0, firstStop: false, visited: [], holds: 0, parcels: [], landings: 0, lamp: null, dest: null };
   near: Mech | null = null;
   busy = false;               // a transition is playing: input waits
   time = 0;
@@ -54,7 +56,7 @@ export class Game {
     this.busy = true;
     if (turn && this.place) { sfx.fold(); await this.wipe.close(); }
     if (this.place) { this.place.exit?.(this); this.stage.scene.remove(this.place.group); }
-    this.anims.clear(); this.pins.clear(); this.near = null; this.pendingUse = null; input.target = null;
+    this.anims.clear(); this.pins.clear(); this.near = null; this.pendingUse = null; input.target = null; this.lineEnds = 0; this.nextLine = null;
     this.hero.hang = null; this.hero.frozen = false; this.hero.thin = 0; this.hero.group.visible = true; this.hero.push = 0; this.hero.grip = 1;
     this.place = next;
     this.stage.resetLight();
@@ -78,9 +80,13 @@ export class Game {
   freeze = 0;
   // A first-person caption stub by the thing that told it.
   // It stays up long enough to read: 1.2 s plus a little per word.
-  caption(text: string, at: THREE.Vector3, ms = 1200 + 350 * text.split(' ').length) { this.pins.show('caption', `<span>${text}</span>`, at, 'say', ms); }
+  caption(text: string, at: THREE.Vector3, ms = 1200 + 350 * text.split(' ').length) { this.lineEnds = performance.now() + ms; this.nextLine = null; this.pins.show('caption', `<span>${text}</span>`, at, 'say', ms); }
   // His own line: it rides above his head, so walking on does not leave it behind.
+  // One line at a time: a new one waits for the last to be read, and only the newest waits.
+  private lineEnds = 0; private nextLine: { text: string; ms: number } | null = null;
   say(text: string, ms = 1200 + 350 * text.split(' ').length) {
+    if (performance.now() < this.lineEnds) { this.nextLine = { text, ms }; return; }
+    this.lineEnds = performance.now() + ms;
     const head = () => new THREE.Vector3(this.hero.body.x, this.hero.body.y + 1.95, this.hero.body.z);
     this.pins.show('caption', `<span>${text}</span>`, head(), 'say', ms, head);
   }
@@ -130,13 +136,22 @@ export class Game {
       const d = Math.hypot(px - sx, (py - sy) * .6);
       if (d < bd) { bd = d; best = m; }
     }
+    this.ray.setFromCamera(new THREE.Vector2(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1), this.stage.camera);
+    const hit = new THREE.Vector3(), onLane = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -this.place.lane.z), hit);
+    // Then the thing itself: a tap anywhere on a toy, from its foot to its prompt, uses it. The floor stays a walk.
+    if (!best && onLane && hit.y > .12) {
+      let nd = 1;
+      for (const m of this.place.mechs) {
+        if (m.on && !m.on()) continue;
+        const d = Math.abs(m.at.x - hit.x);
+        if (d < nd && hit.y < m.at.y + .3) { nd = d; best = m; }
+      }
+    }
     if (best) {
       if (this.near === best) { this.useMech(best); return; }
       input.target = { x: best.x, z: 0 }; this.pendingUse = best; return;
     }
-    this.ray.setFromCamera(new THREE.Vector2(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1), this.stage.camera);
-    const hit = new THREE.Vector3();
-    if (this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -this.place.lane.z), hit)) {
+    if (onLane) {
       // A tap above his head is a jump; anywhere else on the scene, a walk.
       if (Math.abs(hit.x - this.hero.body.x) < .6 && hit.y > 1.6) { this.hero.jump(true); return; }
       input.target = { x: hit.x, z: 0 }; this.pendingUse = null;
@@ -161,6 +176,7 @@ export class Game {
     const hits = this.hero.update(dt, move, input.held.A, { x0: p.lane.x0, x1: p.lane.x1, z0: p.lane.z, z1: p.lane.z }, p.solids);
     for (const h of hits) this.emit('hit', h);
     if (this.pendingUse && this.near === this.pendingUse && !input.target) { this.useMech(this.pendingUse); this.pendingUse = null; }
+    if (this.nextLine && performance.now() >= this.lineEnds) { const l = this.nextLine; this.nextLine = null; this.say(l.text, l.ms); }
     this.anims.update(dt);
     p.update(dt, this);
     // What is in reach: the nearest enabled mechanism.
