@@ -217,7 +217,7 @@ meant to feel like (A), and how that is checked.
 | 2 | **Hold on** (each pull-away and brake): one A (or a tap anywhere) grabs the nearest strap within 1.45 m and holds until the train settles. The window opens as the doors close and 0.6 s before the arrival chime | Chime, the rings turn coral and kick, standees rise and reach up | He swings out and dismounts; the standees cheer; a Line hole, the first time; "Held on. Like a local." | He slides the car, crumples on the end wall, holds the pose, the passengers look; the first time, "Note to self: grab a strap." No time lost | Ride 1 is meant to be failed; from ride 2, until he has held once, the nearest strap shows "A Hold on" |
 | 2b | **Let go** (pass 11; hanging, as the train stops): A from 0.45 s before the stop to 0.3 s after | The squeal, the pop-up standing up, his ring turning coral | The last of the swing carries him down the car to the doors, which stand open; the whole car cheers; the Line star, the first time | Too soon: "Too soon", he keeps his grip and drops as before. One try a stop. Not trying costs nothing | "A Let go" on his strap until he has landed one; after that only the ring |
 | 3 | *Don't miss your stop: cut in pass 13. The doors stay open* | | | | |
-| 4 | **The odd one out**: one secret per place (a jump under the bell, under the street lamp) | One star left on the row | A set piece bigger than any toy | None | None since pass 14: the row's count is the only hint |
+| 4 | **The odd one out**: one secret per place, each found another way (a jump under the bell; a cat to sneak up on) | One star left on the row | A set piece bigger than any toy | None | None since pass 14: the row's count is the only hint |
 | 5 | **Rush hour** (ride 3, the last; smallest version, after beat 2 is proven): six extra standees ripple with the pull and cushion him; no new input | Crowded | He bursts out at the terminus | The crowd cushions the throw | The crowd parts toward the lit door |
 
 Beats 2 and 2b are the mastery arc over three rides: thrown on ride 1, holding on ride 2, landing at the doors on ride 3
@@ -243,11 +243,16 @@ in front of a full car.
   corners as the two halves of a Joy-Con: X and A (two hands), or X over Y and A over B. Keys are the same letters
   (Space is also A; with two buttons ← → work too); on a phone the buttons are under the thumbs, and with two buttons
   each half of the screen is that hand. The toy asks for presses until it is won or lost, then gives him back.
+- **M, legible, still no clues (pass 15):** a toy is a thing he would do with his hands, and the buttons are the hands
+  (X left, A right). What a press did must be there to see afterwards, and a right press and a wrong one must not look
+  alike. The scene carries this; no text explains it.
+- **M, hands at rest (pass 15):** a toy may end while his thumbs are still going. Until they have paused for 0.6 s (at
+  most 2.5 s) a leftover press or tap does nothing: no ticket, no jump, no second try by accident.
 - **M, no clues:** the prompt names the act ("Wind it up"), never the rule. A loss has a falling note, a sag and a dry
   line, and does not say why. What can be known is in the scene: a lit bulb, a lean, a poster, two arms on a post.
 - **M, one try or many:** where losing leaves a mess (the cans on the floor, the toy gone, the house sold, the key
   bent) the toy is spent for that visit. A stop is built afresh each visit, so the train is the retry.
-- **D:** exploring has no clock (pass 13 stands). Time starts only when he presses A, and four of nine never hurry him.
+- **D:** exploring has no clock (pass 13 stands). Time starts only when he presses A, and five of nine never hurry him before he acts.
   The first play is for finding out; the second is for the star.
 - **A:** Challenge, second to Discovery: most first losses are about not knowing the rule yet. **Check:** testers lose
   at least two toys on a first ride, and at least one in three rides back for a star.
@@ -268,7 +273,7 @@ tags in rupiah, "SALE". Souvenir: the sealed bag, with its receipt, on the car s
 | # | x (m) | Toy | Trial | Won | Lost |
 |---|---|---|---|---|---|
 | 1 | 5 | Lamp carousel | **Timing**, 2 buttons: it spins once a second and is lit for 0.31 s of it. X changes the colour, A takes it | The boxed lamp in the bag; its colour lights his window at the end. "Just looking. Fine, I'll take one." | A dud. Try again |
-| 2 | 15 | Can pyramid | **Steadying**, 2 buttons: it leans left (X) or right (A) five times, 0.95 down to 0.52 s | The bottom can. "I only wanted the bottom one." | All over the floor, one on his head, and it stays there. **One try** |
+| 2 | 15 | Can pyramid | **Steadying**, 2 buttons held, like pulling a block from a tower: A (right hand) eases the plum can out of the bottom row and stops when let go. Three times the pile rattles: let go and hold it with X (left hand) until it is quiet | The bottom can. "I only wanted the bottom one." | Pulled through a rattle for about half a second, or left rattling: all over the floor, one on his head, and it stays there. **One try** |
 | 3 | 25.5 | Fitting room | **Looking**, 4 buttons, no clock: a poster outside shows a look and turns over when the curtain drops. X, Y, B take glasses, cap, bow off their hooks; A steps out | "Tag stays on. That's the look." | He wears the wrong thing until he tries again; new poster |
 | 4 | 36 | Surprise box | **Nerve**, 2 buttons: each A winds it a note higher, at his pace; after 4 to 8 it springs and X catches the toy within 0.54 s | The toy on his tower. "Didn't need it. Caught it anyway." | Off his head and across the shop. **One try** |
 | 5 | 46 | The till | **Memory**, 4 buttons: they light and sing a code of five, once; he gives it back at his pace | The receipt, the sealed bag, the courier; the bag is on the car seat. "It'll beat me to the train." | Declined; another code |
@@ -289,11 +294,11 @@ No. 7's key, with its house-shaped tag, on the car seat, only if he took it (it 
 
 | # | x | Toy | Trial | Won | Lost |
 |---|---|---|---|---|---|
-| 1 | 5 | Listing post | **Sorting**, 2 buttons: six cards, 1.6 down to 1.0 s; its two arms say rent is left and sale is right. The last three cards show only a price | A ripple runs down the street: every board flips, every house hops. "Sale or rent. My salary says rent." | Another pack |
+| 1 | 5.6 | Listing post | **Sorting**, 2 buttons: a pack of six house cards on a pin between two open boxes, FOR RENT (X, left) and FOR SALE (A, right). The card flies into the box and stays there, sticking out. Three cards wear the boxes' words and colours and wait; three show only a price, by the month or year or for good, and slip off the pin in 2.6, 2.2 and 1.9 s | A ripple runs down the street: every board flips, every house hops. "Sale or rent. My salary says rent." | The wrong box throws the card out on the ground; the pack comes back, another deal |
 | 2 | 15 | No. 3 | **Quick eyes**, 4 buttons: hide and seek with the family. Four windows stand as the buttons do; seven faces, 1.15 down to 0.61 s | All four at their windows. "Found you all. It's your house now." | Shutters slam, SOLD. **One try** |
 | 3 | 26.3 | The empty lot | **A steady hand**, 2 buttons held: X raises the left side of a house out of the ground, A the right, which is quicker; let go within 0.2 m of level | It stands, and is sold; truck, boxes, sofa. "Blink and it's sold. I blinked." | It goes back down; the next house |
 | 4 | 38 | No. 7's lock | **Patience**, 2 buttons, no clock: five pins, each a turn left or right; a wrong turn drops them all and bends the key, the sixth breaks it. Remembering always wins | The door, the porch light, the key on his belt and in the ending. "Got this one first. I run the listings." | Bent key, somebody else's strip. **One try** |
-| ★ | 45 | The street lamp's cord (jump) | A cream moon tag hangs on the cord (it sways when he jumps near). Tug it: the camera stands back, dusk slides across behind the roofs in six 83 ms steps, the light steps with it, the windows light right to left, a food cart rolls in with its lantern (tok-tok). It stays dusk; a second tug brings the day back | "I always check a street after dark." | |
+| ★ | 45 | The cat under the street lamp | **Stalking**, by walking only, no prompt: it sits with its back to him; its ears go up for 0.72 s, then it looks round. Move while it looks and it is over the wall; it comes back once he has been well away. It always looks at least once before it lets him close | It jumps for the moon tag on the lamp's cord: dusk slides across behind the roofs in six 83 ms steps, the windows light right to left, a food cart rolls in with its lantern. "I always check a street after dark." | Gone over the wall |
 
 People: the agent (short, keen, indigo shirt, keys on her belt) bows at the start and goes on to the next house after he has worked one,
 or catches up if he passes her, keys jingling; she pops up with the lot and cheers at No. 7. A family of three at No. 3, two movers at
@@ -773,3 +778,28 @@ Measured (`tests/trials.mjs`, the clock stepped, 20 plays each; "person" knows t
 These players know the rules, so the numbers say each toy is fair once understood, not how often a newcomer wins. **Still
 open:** whether people work the rules out without being told, whether a one-try loss feels funny or unfair, and all of
 it on a real phone and by ear.
+
+### Pass 15: objects and hands
+
+The owner played pass 14 and could not solve the listing post even knowing its rule, kept opening the ticket when a toy
+ended under a mashing thumb, found the two secrets to be the same jump, and asked what real action the can pyramid's
+"press the falling side" stood for. Lead's design, no Fable consultation. The can pyramid's new form was the project
+chat's suggestion and the owner has not confirmed it; it is a commit of its own, so it can be taken back alone.
+
+| Found by playing it | Change |
+|---|---|
+| The listing post had no bug: pressing by its rule won it every time. But a right press only dealt the next sign in the same place, so it read as X and A swapping FOR RENT and FOR SALE. Nothing was sorted, and nothing was a card | A pack, two boxes, and every card stays where he put it |
+| A right press and a wrong one both turned the sign over | The wrong box throws the card out on the ground |
+| The last three signs ran out on an unseen clock | They slip off their pin, and the fall is the clock |
+| X opened the ticket as soon as any of the nine toys ended | Hands at rest (§2.13), for every button and for taps |
+| Both secrets were a jump under a thing that hangs | Blibli keeps the jump; Moperty's is a cat |
+| Nobody steadies a pile by pressing the side it falls to, and the can he came for left first | One hand pulls, the other holds |
+
+On a narrow phone the cat used to notice him from off the screen, so what it can see is now what he can see.
+
+Measured, the clock stepped (`tests/trials.mjs`, 20 plays; `tests/secrets.mjs`, 30): the listing post is won by both the
+person (330 ms) and the slow player (520 ms), by mashing never. Cans: person 100%, slow 35%, mashing never. The cat:
+walking straight up to it never works; stopping at the ears, 100%; stopping late, 100% on a wide screen and 43% on a
+phone. After every toy, each of the four buttons mashed for two seconds opens nothing. By touch, in the phone build:
+cans, listing post and cat won. **Still open:** whether people notice the cat at all, and whether the plum can reads as the
+one to pull.
