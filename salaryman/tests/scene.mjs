@@ -29,12 +29,12 @@ for (let k = 0; k < 40; k++) {
   await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}-${s.near}.png` });
   console.log(s.near, 'stars', (await g()).holes);
 }
-// The secret: jump under the bell near the way out (Blibli), wherever the scene keeps it.
+// Blibli's secret: jump under the bell near the way out. (Moperty's cat is in tests/secrets.mjs.)
 const bellX = await p.evaluate(() => window.__bell ?? null);
 if (bellX != null) {
   for (let k = 0; k < 200; k++) { const { x } = await g(); if (Math.abs(x - bellX) < .2) break; const key = x > bellX ? 'ArrowLeft' : 'ArrowRight'; await p.keyboard.down(key); await p.waitForTimeout(Math.min(200, Math.abs(x - bellX) / 4.4 * 1000 * .6 + 15)); await p.keyboard.up(key); await p.waitForTimeout(120); }
 }
-for (let j = 0; j < 3; j++) { await p.keyboard.down('Space'); await p.waitForTimeout(350); await p.keyboard.up('Space'); await p.waitForTimeout(600); }
+if (bellX != null) for (let j = 0; j < 3; j++) { await p.keyboard.down('Space'); await p.waitForTimeout(350); await p.keyboard.up('Space'); await p.waitForTimeout(600); }
 await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}-sale.png` });
 await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}-secret.png` });
 console.log('final', await g(), 'bell', bellX, 'errors', errs);

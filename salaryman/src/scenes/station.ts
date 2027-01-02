@@ -66,7 +66,7 @@ export function station(i: number, width: number, look: StationLook, build: (k: 
       const tall = g.stage.tall, D = 16.5 - 3 * tall, y = (d: number) => 1.95 + tall * d * .1 - (g.trial ? tall * 1.5 : 0);  // room for the buttons under him
       if (kit.view && g.time < kit.view.until) { g.stage.want = { x: kit.view.x, y: y(kit.view.dist), z: 0, dist: kit.view.dist, pitch: .11, yaw: 0 }; return; }
       const dist = D / (reducedMotion ? 1 : g.trial ? 1.22 : g.time < g.pushUntil ? 1.12 : 1);
-      const hw = g.stage.halfWidth(D), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.hero.body.x + lead)), y: y(D), z: 0, dist, pitch: .11, yaw: 0 }; },
+      const hw = g.stage.halfWidth(D), lead = reducedMotion ? 0 : g.hero.facing * Math.min(2.2, hw * .4), lo = Math.min(3.5, hw - 2); g.stage.want = { x: Math.max(lo, Math.min(x1 - lo, g.trial?.look ?? g.hero.body.x + lead)), y: y(D), z: 0, dist, pitch: .11, yaw: 0 }; },
     update(dt: number, g: Game) {
       for (const p of parts) {
         p.update?.(dt, g);

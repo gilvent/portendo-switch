@@ -35,6 +35,11 @@ export class Game {
   anims = new Anims();
   // A toy he is in the middle of (it has the buttons until it is won or lost).
   trial: Trial | null = null;
+  // A toy can end while his thumbs are still going. Until they have rested for 0.6 s (2.5 s at most), a leftover press
+  // does nothing: it must not open the ticket, start the toy again or make him jump.
+  private rest = { until: 0, max: 0 };
+  settleHands() { this.rest = { until: this.time + .6, max: this.time + 2.5 }; }
+  private leftover() { if (this.time >= this.rest.until) return false; this.rest.until = Math.min(this.rest.max, this.time + .6); return true; }
   begin(count: 2 | 4, stand?: number) { this.trial?.end(); this.near = null; this.trial = new Trial(this, count, stand); return this.trial; }
   private pendingUse: Mech | null = null;
   private ray = new THREE.Raycaster();
@@ -113,6 +118,7 @@ export class Game {
     if (this.modal?.(b)) return;
     if (this.busy || !this.place) return;
     if (this.trial) { this.trial.press(b); return; }
+    if (this.leftover()) return;
     // The left hand is the ticket: X brings it up and flips it, Y goes straight to his contact side. Before the gate
     // has printed one, the gate answers (its reader's tab wiggles): that is where tickets come from.
     if (b === 'X' || b === 'Y') { if (!this.save.ticket) { sfx.near(); this.emit('no-ticket'); return; } this.emit(b === 'X' ? 'ticket' : 'contact'); return; }
@@ -143,6 +149,7 @@ export class Game {
       const up = (u: PointerEvent) => { if (u.pointerId !== id) return; input.release(b); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
       addEventListener('pointerup', up); addEventListener('pointercancel', up); return;
     }
+    if (this.leftover()) return;
     // A place may claim the tap first (the car: a tap in the hold window grabs a strap, wherever the finger lands).
     if ((this.place as Place & { onTap?: (g: Game) => boolean }).onTap?.(this)) return;
     // Mechanisms first: a tap near one's prompt point.

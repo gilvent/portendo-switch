@@ -13,6 +13,8 @@ export const PADS: readonly Pad[] = ['X', 'Y', 'A', 'B'];
 export class Trial {
   // What the toy is waiting for right now, and whether it is held down or comes round on a beat: read by the tests, shown to nobody.
   want: Pad | null = null; hold = false; beat = false;
+  // Where the camera looks while it lasts, when he and the toy are not enough.
+  look: number | null = null;
   private el: HTMLElement; private pads = new Map<Pad, HTMLElement>();
   private waiting: { left: number; done: (b: Pad | null) => void } | null = null;
   private fresh = new Set<Button>();
@@ -48,7 +50,7 @@ export class Trial {
   }
   end() {
     if (this.g.trial !== this) return;
-    this.g.trial = null; input.pads = 0; this.waiting = null; this.g.hero.frozen = false; sfx.scuff();
+    this.g.trial = null; input.pads = 0; this.waiting = null; this.g.hero.frozen = false; this.g.settleHands(); sfx.scuff();
     for (const b of PADS) input.release(b);
     this.el.classList.add('out'); setTimeout(() => this.el.remove(), 200);
   }
