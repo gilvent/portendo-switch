@@ -28,7 +28,7 @@ for (const at of ['blibli', 'moperty']) {
       let key = null, due = 0, down = null, up = 0, seen = null;
       return () => {
         const T = G.trial, w = T.want;
-        if (T.hold) { if (down && w !== down) { if (up <= 0) up = Math.max(DT, .06 + gauss() * sd); up -= DT; if (up <= DT) { I.release(down); down = null; up = 0; } } else if (!down && w) { down = w; I.press(w); } return; }
+        if (T.hold) { if (down && w !== down) { if (up <= 0) up = T.sudden ? ms + gauss() * sd : Math.max(DT, .06 + gauss() * sd); up -= DT; if (up <= DT) { I.release(down); down = null; up = 0; } } else if (!down && w) { due = key === w ? due - DT : ms; key = w; if (due <= 0 || !T.sudden) { down = w; key = null; I.press(w); } } return; }
         if (down) { I.release(down); down = null; }
         if (w !== seen) { seen = w; if (w) { key = w; due = T.beat ? .115 + gauss() * sd * 1.5 : ms + gauss() * sd; } }
         if (key) { due -= DT; if (due <= 0) { down = key; key = null; seen = null; I.press(down); } }

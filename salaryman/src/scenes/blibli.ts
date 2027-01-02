@@ -248,9 +248,10 @@ function shelf(k: Kit, x: number, colors: string[]) {
   } });
   return { x, fold() { folded = true; }, restock(g: Game, sing = true) { folded = false; goods.forEach((it, j) => { it.up = false; setTimeout(() => { if (Math.abs(g.hero.body.x - it.ix) < 40) { it.up = true; it.settle.kick(1.2); if (sing) tone({ f: 700 + j * 80, d: .06, type: 'sine', v: .1 }); } }, j * 70); }); } };
 }
-// 2. The can pyramid (pull-tab): he pulls the bottom can and the pyramid starts to go, left or right, five times, faster
-// each time. X steadies the left, A the right. Hold it up and the can is his; let it go and it is all over the floor, and
-// it stays there: one try a visit.
+// 2. The can pyramid, pulled the way a block is pulled from a tower: the can he wants is the plum one, sticking out of the
+// bottom row on his side. His right hand (A, held) eases it out, and stops when he lets go. Three times the pile starts to
+// rattle: pull on through it and it all comes down. Let go, and hold it with his left hand (X) until it is quiet; leave
+// it rattling and it comes down too. Down, it stays on the floor: one try a visit.
 function cans(k: Kit, bag: Bag) {
   const x = BLIBLI.cans, z = -1.25, top = .72, R = .12, HC = .27;
   k.group.add(fold(1.5, top, .7, '#cfd3d8', x, 0, z, -.26));
@@ -258,52 +259,63 @@ function cans(k: Kit, bag: Bag) {
   const tag = priceTag(() => 12); tag.position.set(x + 1.05, 1.2, z + .14); k.group.add(tag);
   const home: { x: number; y: number }[] = [];
   [4, 3, 2, 1].forEach((n, r) => { for (let j = 0; j < n; j++) home.push({ x: x + (j - (n - 1) / 2) * .26, y: top + r * HC + HC / 2 }); });
-  const colors = ['#b3263a', SUN, MINT, BLUE];
+  const colors = ['#b3263a', SUN, MINT, BLUE], pull = 0, OUT = .1, FREE = .52;  // it sticks out by OUT, and is free at FREE
   const tins = home.map((p, j) => {
     const g = new THREE.Group(), inner = new THREE.Group();
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, HC, 16), mat(colors[j % 4])); cyl.castShadow = true;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, HC, 16), mat(j === pull ? '#7b4b8f' : colors[j % 4])); cyl.castShadow = true;
     const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 1.02, HC * .42, 16), mat(CREAM));
     inner.add(cyl, band); g.add(inner); g.position.set(p.x, p.y, z); k.group.add(g);
     return { g, inner, x: p.x, y: p.y, vx: 0, vy: 0, loose: false };
   });
-  const pull = 1, topCan = tins.length - 1;
-  const t = k.tab('down'); t.position.set(home[pull].x, top - .02, z + R + .1); k.group.add(t);
+  const topCan = tins.length - 1; tins[pull].g.position.x -= OUT;
+  const t = k.tab('left', .28); t.position.set(home[pull].x - OUT - R - .02, top + HC / 2, z + .02); k.group.add(t);
   const clerk = person({ ...CROWD[2], face: 'o' }); clerk.position.set(x - .3, -1.3, z - .75); k.group.add(clerk);
-  let state: 'idle' | 'on' | 'won' | 'lost' = 'idle', clerkUp = 0, side = 0, lean = 0, lt = 0, lms = 1;
-  const can = (j: number) => { const it = mini(colors[j % 4], 'can', .16, .2); return it; };
-  k.mechs.push({ id: 'cans', reach: 1.7, x: x - 1, at: V(x, 2.3), label: 'Pull the bottom can', on: () => state === 'idle', use: async (g: Game) => {
-    state = 'on'; t.kick(); const T = g.begin(2, x - 1.35), p = tins[pull];
-    sfx.paper();
-    await g.anims.play(150, kk => { p.g.position.z = z + stepped(kk, 12, 150) * .4; });
-    p.g.visible = false; clerkUp = 1;
-    let up = true;
-    for (const ms of [950, 800, 680, 590, 520]) {
-      await g.anims.wait(rand(260, 620));
-      side = Math.random() < .5 ? -1 : 1; lt = 0; lms = ms; noise({ d: .08, f: 1500, q: 3, v: .2 });
-      const want = side < 0 ? 'X' : 'A', b = await T.next(ms, want);
-      if (b !== want) { up = false; break; }
-      side = 0; sfx.grip(); tone({ f: 620 + (950 - ms) * .9, d: .06, type: 'triangle', v: .16 });
+  let state: 'idle' | 'on' | 'won' | 'lost' = 'idle', clerkUp = 0, out = OUT, shake = 0, T: Trial | null = null, creak = 0, lt = 0;
+  k.mechs.push({ id: 'cans', reach: 1.6, x: x - 1.4, at: V(x, 2.3), label: 'Pull the bottom can', on: () => state === 'idle', use: async (g: Game) => {
+    state = 'on'; t.kick(); T = g.begin(2, x - 1.35); T.hold = T.sudden = true; clerkUp = 1; sfx.grip();
+    // Where it will rattle, and how long he may go on pulling before it goes.
+    const notches = [rand(.16, .22), rand(.28, .34), rand(.4, .46)], grace = [.62, .54, .48];
+    let fell = false, n = 0;
+    while (out < FREE && !fell) {
+      T.want = 'A'; await g.anims.wait(16);
+      if (n >= notches.length || out < notches[n]) continue;
+      // It rattles, more and more, until he holds it or it goes.
+      let pulling = 0, held = 0, t0 = g.time, last = t0; T.want = 'X';
+      noise({ d: .1, f: 1700, q: 4, v: .25 });
+      while (held < .45 && !fell) {
+        await g.anims.wait(16); const dt = g.time - last; last = g.time;
+        if (T.held('A')) { pulling += dt; held = 0; } else if (T.held('X')) held += dt; else held = 0;
+        shake = held ? 1 - held / .45 : Math.min(1, .35 + (g.time - t0) * .3 + pulling);
+        fell = pulling > grace[n] || g.time - t0 > 3.2;
+      }
+      if (!fell) { shake = 0; n++; sfx.grip(); tone({ f: 560 + n * 110, d: .08, type: 'triangle', v: .18 }); }
     }
-    T.end();
-    if (up) {
-      state = 'won'; void bag.add(g, can(pull), V(p.x, p.y, z + .4)); clerk.moment('cheer', 1.6);
+    T.end(); T = null;
+    if (!fell) {
+      const p = tins[pull]; p.g.visible = false; state = 'won'; clerk.moment('cheer', 1.6);
+      void bag.add(g, mini('#7b4b8f', 'can', .16, .2), V(p.g.position.x, p.y, z + .2));
       k.win(g, 'cans', 'I only wanted the bottom one.');
       await g.anims.wait(1200); clerkUp = 0; return;
     }
-    // Down it comes, the way it was going, and it stays down.
-    state = 'lost'; const way = side; side = 0;
+    // Down it comes, over his side, and it stays down.
+    state = 'lost'; shake = 0;
     sfx.bonk(.7); g.stage.shake(.45); buzz([14, 30, 10, 30, 8]); noise({ d: .5, f: 1200, to: 400, q: .6, v: .35 });
-    tins.forEach((s, j) => { if (j === pull) return; s.loose = true; s.x = s.g.position.x; s.y = s.g.position.y; s.vx = way * 2 + rand(-2.6, 2.6); s.vy = rand(.5, 3); s.inner.rotation.x = Math.PI / 2; });
+    tins.forEach(s => { s.loose = true; s.x = s.g.position.x; s.y = s.g.position.y; s.vx = -1.6 + rand(-2.6, 2.6); s.vy = rand(.5, 3); s.inner.rotation.x = Math.PI / 2; });
     // One rolls for his head.
     const s = tins[topCan], hx = g.hero.body.x; s.vx = (hx - s.x) * 2.2; s.vy = 6; setTimeout(() => { if (g.place.id === 'stop-blibli') { g.hero.hop(3.5); sfx.bonk(.45); } }, 420);
     clerk.moment('oops', 2); k.lose(g, 'Clean-up. Aisle me.');
   } });
   k.parts.push({ tabs: [{ tab: t, x, alive: () => state === 'idle' }], update: dt => {
-    // Going: the higher the row, the further it leans.
-    lt += dt * 1000; const to = side ? side * (.25 + .75 * Math.min(1, lt / lms)) : 0;
-    if (state === 'on' || lean) {
-      lean += (to - lean) * Math.min(1, dt * 18); if (!side && Math.abs(lean) < .004) lean = 0;
-      if (state !== 'lost') tins.forEach((s, j) => { const h = (home[j].y - top) / HC; s.g.position.x = home[j].x + lean * .16 * h; s.g.rotation.z = -lean * .16; });
+    if (T) {
+      if (T.held('A') && !T.held('X')) { out = Math.min(FREE, out + .2 * dt); creak -= dt; if (creak < 0) { creak = .12; noise({ d: .04, f: 900 + out * 900, q: 5, v: .12 }); } }
+      // The pile sags a little further over his side as the can leaves it, and rattles from the top down.
+      const sag = (out - OUT) * .1;
+      tins.forEach((s, j) => {
+        if (j === pull) { s.g.position.x = home[j].x - out; return; }
+        const h = (home[j].y - top) / HC, w = reducedMotion ? (shake > .1 ? .5 : 0) : Math.sin(lt * 42 + h * 1.7);
+        s.g.position.x = home[j].x - sag * h + w * shake * .028 * h; s.g.rotation.z = sag * .6 + w * shake * .07;
+      });
+      lt += dt; if (shake > .1 && creak < 0) { creak = .09; noise({ d: .03, f: 2100, q: 5, v: .1 + shake * .12 }); } creak -= dt;
     }
     clerk.position.y += ((clerkUp ? -.3 : -1.3) - clerk.position.y) * Math.min(1, dt * 8);
     for (const s of tins) {

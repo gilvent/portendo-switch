@@ -11,8 +11,8 @@ export type Pad = 'X' | 'Y' | 'A' | 'B';
 export const PADS: readonly Pad[] = ['X', 'Y', 'A', 'B'];
 
 export class Trial {
-  // What the toy is waiting for right now, and whether it is held down or comes round on a beat: read by the tests, shown to nobody.
-  want: Pad | null = null; hold = false; beat = false;
+  // What the toy is waiting for right now, and whether it is held down, comes round on a beat, or must be let go by surprise: read by the tests, shown to nobody.
+  want: Pad | null = null; hold = false; beat = false; sudden = false;
   // Where the camera looks while it lasts, when he and the toy are not enough.
   look: number | null = null;
   private el: HTMLElement; private pads = new Map<Pad, HTMLElement>();
