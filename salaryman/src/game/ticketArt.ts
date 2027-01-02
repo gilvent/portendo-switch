@@ -2,10 +2,9 @@
 // really cut, so whatever is behind shows through them. One generator for the big ticket's two faces, the corner
 // that shows while he plays, and the stub under the business card at the end.
 const INK = '#23262b', CORAL = '#e8552d', CREAM = '#fff6e3';
-export type Row = { label: string; round: number; star: number; gotRound: number; gotStar: number };
+export type Row = { label: string; stars: number; got: number };
 let uid = 0;
 export const star = (cx: number, cy: number, R: number, r = R * .46) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * q).toFixed(2)} ${(cy + Math.sin(a) * q).toFixed(2)}`; } return d + 'Z'; };
-export const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
 // The cut outline: a rounded card with its top-right corner clipped, a half-round nick top and bottom where the stub
 // tears off, and (once the gate has kept it) a bite out of the bottom edge.
 export function outline(W: number, H: number, o: { r?: number; clip?: number; perf?: number; nick?: number; bite?: number } = {}) {
@@ -19,15 +18,11 @@ export function outline(W: number, H: number, o: { r?: number; clip?: number; pe
   return d;
 }
 const grain = (id: string) => `<defs><filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .2  0 0 0 -1.5 .82"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs>`;
-// A row of targets right-aligned from x, outermost the star. Returns the printed rings and the cut holes.
+// A row of star outlines ending at x, filled from the left. Returns the printed outlines and the cut stars.
 function targets(r: Row, x: number, y: number, step: number, R = 7.5) {
   let print = '', holes = '';
-  const cells: { star: boolean; on: boolean }[] = [];
-  for (let k = 0; k < r.star; k++) cells.push({ star: true, on: k < r.gotStar });
-  for (let k = r.round - 1; k >= 0; k--) cells.push({ star: false, on: k < r.gotRound });
-  for (const c of cells) {
-    if (c.star) { print += `<path d="${star(x, y, R + 1)}" fill="none" stroke="${CORAL}" stroke-width="1.3" stroke-linejoin="round"/>`; if (c.on) holes += star(x, y, R - 1); }
-    else { print += `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${CORAL}" stroke-width="1.3" ${c.on ? '' : 'stroke-dasharray="2.4 2.2"'}/>`; if (c.on) holes += circle(x, y, R * .75); }
+  for (let k = r.stars - 1; k >= 0; k--) {
+    print += `<path d="${star(x, y, R + 1)}" fill="none" stroke="${CORAL}" stroke-width="1.3" stroke-linejoin="round"/>`; if (k < r.got) holes += star(x, y, R - 1);
     x -= step;
   }
   return { print, holes, x };
@@ -44,7 +39,7 @@ export function front(person: { name: string; trade: string }, rows: Row[], o: {
     const picked = o.pick === i, y = 126 + i * pitch, lx = picked && o.armed ? 70 : 34;
     if (picked) print += `<rect x="0" y="${y - Math.min(13, pitch / 2 - 1)}" width="${PX}" height="${Math.min(26, pitch - 2)}" fill="#f3e2c2"/>`;
     print += `<text x="${lx}" y="${y + 4.5}" font-size="13" font-weight="${picked ? 700 : 500}" fill="${INK}">${r.label}</text>`;
-    if (!r.round && !r.star) { print += `<text x="${PX - 18}" y="${y + 4}" font-size="11" font-weight="500" fill="#9a8f78" text-anchor="end">end of the line</text>`; return; }
+    if (!r.stars) { print += `<text x="${PX - 18}" y="${y + 4}" font-size="11" font-weight="500" fill="#9a8f78" text-anchor="end">end of the line</text>`; return; }
     const t = targets(r, PX - 22, y, 21);
     print += t.print + `<line x1="${lx + r.label.length * 7.4 + 8}" y1="${y}" x2="${t.x + 6}" y2="${y}" stroke="#d9c9a6" stroke-width="1.4" stroke-dasharray="1 5" stroke-linecap="round"/>`;
     holes += t.holes;
@@ -93,10 +88,9 @@ export function back(o: { bite?: boolean; H?: number } = {}) {
 }
 // The corner that shows while he plays: one row, square at the screen's corner, clipped at its free corner.
 export function corner(r: Row) {
-  const n = r.round + r.star, W = 46 + n * 20 + 24, H = 50, id = `tk${uid++}`;
+  const n = r.stars, W = 46 + n * 20 + 24, H = 50, id = `tk${uid++}`;
   let holes = '', print = '', x = 30;
-  for (let k = 0; k < r.round; k++) { const on = k < r.gotRound; print += `<circle cx="${x}" cy="33" r="7.2" fill="none" stroke="${CORAL}" stroke-width="1.3" ${on ? '' : 'stroke-dasharray="2.4 2.2"'}/>`; if (on) holes += circle(x, 33, 5.4); x += 20; }
-  for (let k = 0; k < r.star; k++) { const on = k < r.gotStar; print += `<path d="${star(x, 33, 8.2)}" fill="none" stroke="${CORAL}" stroke-width="1.3" stroke-linejoin="round"/>`; if (on) holes += star(x, 33, 6.2); x += 20; }
+  for (let k = 0; k < n; k++) { const on = k < r.got; print += `<path d="${star(x, 33, 8.2)}" fill="none" stroke="${CORAL}" stroke-width="1.3" stroke-linejoin="round"/>`; if (on) holes += star(x, 33, 6.2); x += 20; }
   const cut = `M0 0H${W}V${H - 14}L${W - 14} ${H}H0Z` + holes;
   return `<svg class="tkp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${grain(id + 'g')}
     <path d="${cut}" fill="${CREAM}" fill-rule="evenodd"/><clipPath id="${id}c"><path d="${cut}" clip-rule="evenodd"/></clipPath>
@@ -104,18 +98,16 @@ export function corner(r: Row) {
     <text x="22" y="17" font-size="11" font-weight="600" fill="#62676f">${r.label}</text>${print}
     <rect width="${W}" height="${H}" filter="url(#${id}g)" opacity=".5"/></g></svg>`;
 }
-// Where the newest hole of a corner sits (for the jaw and the chad).
-export function cornerHole(r: Row, starHole: boolean) {
-  const i = starHole ? r.round + r.gotStar - 1 : r.gotRound - 1;
-  return { x: 30 + i * 20, y: 33 };
+// Where the newest star of a corner sits (for the jaw and the chad).
+export function cornerHole(r: Row) {
+  return { x: 30 + (r.got - 1) * 20, y: 33 };
 }
 // The day's strip, a stub of ticket stock with real holes, tucked under the business card at the end.
 export function strip(rows: Row[], gold: boolean) {
   let x = 14, print = '', holes = '';
   for (const r of rows) {
     print += `<text x="${x}" y="30" font-size="10" font-weight="500" fill="#9a8f78">${r.label}</text>`; x += r.label.length * 5.6 + 8;
-    for (let k = 0; k < r.round; k++) { const on = k < r.gotRound; print += `<circle cx="${x}" cy="27" r="6" fill="none" stroke="${CORAL}" stroke-width="1.2" ${on ? '' : 'stroke-dasharray="2 2"'}/>`; if (on) holes += circle(x, 27, 4.5); x += 15; }
-    for (let k = 0; k < r.star; k++) { const on = k < r.gotStar; print += `<path d="${star(x, 27, 7)}" fill="none" stroke="${CORAL}" stroke-width="1.2" stroke-linejoin="round"/>`; if (on) holes += star(x, 27, 5.2); x += 15; }
+    for (let k = 0; k < r.stars; k++) { const on = k < r.got; print += `<path d="${star(x, 27, 7)}" fill="none" stroke="${CORAL}" stroke-width="1.2" stroke-linejoin="round"/>`; if (on) holes += star(x, 27, 5.2); x += 15; }
     x += 10;
   }
   const W = x + 64, H = 44, id = `tk${uid++}`;

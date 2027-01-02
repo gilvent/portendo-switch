@@ -3,6 +3,8 @@ import { box, card, label, rrect } from '../game/paper.ts';
 import { clamp, rand, Spring } from '../core/math.ts';
 import { sfx } from '../game/sfx.ts';
 import { bed, noise, tone } from '../core/audio.ts';
+import { lampModel } from './blibli.ts';
+import { keyModel } from './moperty.ts';
 import { PERSON } from '../game/content.ts';
 import { reducedMotion } from '../core/stage.ts';
 import type { Mech, Place } from '../game/place.ts';
@@ -12,6 +14,8 @@ import type { Solid } from '../game/body.ts';
 // The terminus: the line surfaces at its last stop, late. The last train leaves behind him and uncovers the town at
 // night; he walks through pools of lamp light to the gate, which keeps the ticket; the station puts its lamps out
 // after him and he is lit by the doorway home. Then the console comes out of the dock with his card on it.
+// The day comes home with him: No. 7's key makes the doorway No. 7's, and the lamp he won at Blibli.com stands in its
+// window and comes on last, in the colour he picked. Without them the doorway is simply warm.
 // Rule for the light: lamps hang in front of the paper, so the faces are lit.
 const basic = (c: string) => new THREE.MeshBasicMaterial({ color: c });
 export function home(): Place {
@@ -58,6 +62,16 @@ export function home(): Place {
   group.add(box(.12, 2.55, .42, '#5a4a40', 7.9, 0, -1.78), box(.12, 2.55, .42, '#5a4a40', 9.3, 0, -1.78), box(1.52, .14, .42, '#5a4a40', 8.6, 2.42, -1.78), box(1.6, .12, .6, '#6d5d52', 8.6, 0, -1.55));
   const hinge = new THREE.Group(); hinge.position.set(7.97, .12, -1.6); hinge.rotation.y = -1.05; group.add(hinge);
   hinge.add(box(.62, 2.28, .05, '#7a5a42', .31, 0, 0), box(.05, .05, .08, '#d9c38a', .54, 1.05, .04));
+  // The front of the house beside the door: a window, dark until the end. What he brought home dresses it.
+  group.add(box(2.1, 3.2, .3, '#3a2f2a', 6.45, 0, -1.9), box(1.3, 1.24, .08, '#5a4a40', 6.5, .98, -1.74), box(1.5, .1, .34, '#6d5d52', 6.5, .9, -1.62));
+  const pane = new THREE.MeshBasicMaterial({ color: '#1b1a24' });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.04, .02), pane); glass.position.set(6.5, 1.6, -1.69); group.add(glass);
+  const no7 = new THREE.Group(); no7.visible = false; group.add(no7);
+  no7.add(box(4.6, .28, .62, '#3f51b5', 7.5, 3.1, -1.8));
+  const plate = card(.42, .42, (g2, W, H) => { rrect(g2, 0, 0, W, H, 8, '#3f51b5'); label(g2, '7', W / 2, H / 2, H * .7, '#fffaf0', 'center', 700); }, { rim: .02 }); plate.position.set(7.52, 1.75, -1.7); no7.add(plate);
+  const lampM = lampModel('#0092da'); lampM.position.set(6.42, 1, -1.5); lampM.scale.setScalar(1.25); lampM.visible = false; group.add(lampM);
+  const lampGlow = new THREE.PointLight('#ffd27a', 0, 6, 1.5); lampGlow.position.set(6.6, 1.7, -.7); group.add(lampGlow);
+  let key: THREE.Group | null = null, hasLamp = false;
   // The morning's bench: the sleeper has gone home and left his newspaper.
   group.add(box(1.8, .45, .5, '#2f6f9f', -1.6, 0, -1.3));
   const paper = card(.5, .36, g2 => { g2.fillStyle = '#f4f1e8'; g2.fillRect(0, 0, 200, 200); }, { rim: .01 }); paper.position.set(-1.7, .46, -1.25); paper.rotation.x = -1.2; group.add(paper);
@@ -79,12 +93,16 @@ export function home(): Place {
   const self: Place = {
     id: 'home', group, lane: { x0: -7, x1: 7.2, z: 0 }, solids: [gateSolid], mechs: [tapOut],
     enter(g: Game) {
+      hasLamp = !!g.save.lamp; lampM.visible = hasLamp;
+      if (hasLamp) lampM.setColor(g.save.lamp!);
+      no7.visible = g.save.parcels.includes('moperty');
+      if (no7.visible) { key = keyModel(.5); key.position.set(.32, .5, .06); g.hero.wear.add(key); g.hero.swingers.push(key); }
       g.hero.place(-5.5, 0, 1); g.stage.scene.background = new THREE.Color('#0a1022');
       g.stage.sun.intensity = .7; g.stage.sun.color.set('#9db8ff');
       g.stage.hemi.intensity = .8; g.stage.hemi.color.set('#3a4a78'); g.stage.hemi.groundColor.set('#2a1c14');
       setTimeout(() => g.pins.show('title', '<span>Home. Thanks for riding along.</span>', new THREE.Vector3(2, 3.9, 0), 'tag', 4000), 500);
     },
-    exit() { rail.set(0); },
+    exit(g: Game) { rail.set(0); if (key) { g.hero.wear.remove(key); g.hero.swingers = g.hero.swingers.filter(o => o !== key); key = null; } },
     camera(g: Game) {
       if (shot && !reducedMotion) { g.stage.want = { ...shot, z: 0 }; return; }
       if (shot) { g.stage.want = { x: 3.8, y: 1.7, z: 0, dist: 11.5, pitch: .08, yaw: 0 }; return; }
@@ -128,6 +146,16 @@ export function home(): Place {
     // The station puts its lamps out after him, left to right.
     for (const L of lamps) { L.light.intensity = 0; L.shaft.visible = false; (L.fix.material as THREE.MeshBasicMaterial).color.set('#6b6250'); sfx.relay(); await g.anims.wait(200); }
     await g.anims.wait(100);
+    // One light left: his lamp, in his window. A click, a held breath, and the dark front is a home.
+    // His line stands over the house, clear of the ticket.
+    const over = new THREE.Vector3(7.3, 3.7, -1.5);
+    if (hasLamp) {
+      await g.anims.wait(350);
+      noise({ d: .03, f: 2600, q: 3, v: .3 }); tone({ f: 784, d: .9, type: 'sine', v: .12, at: .03 }); tone({ f: 1046, d: 1.1, type: 'sine', v: .08, at: .12 });
+      lampM.light(2); lampGlow.intensity = 14; pane.color.set('#ffc56e');
+      g.caption(no7.visible ? 'A lamp, a key, a home. Good day.' : 'Left the light on for me.', over, 2200);
+      await g.anims.wait(1900);
+    } else if (no7.visible) { g.caption('Number seven. That is me.', over, 1700); await g.anims.wait(1500); }
     shot = { x: 3, y: 2.6, dist: 20, pitch: .2, yaw: 0 };
     g.emit('end');
   }

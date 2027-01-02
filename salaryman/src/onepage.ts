@@ -10,10 +10,6 @@ const WORK: Record<string, { stack: string[]; facts: string[] }> = {
   moperty: { stack: ['Vue', 'Laravel', 'Sass', 'PostgreSQL', 'Nginx', 'Google Cloud'], facts: [
     'A progressive web app to browse homes for sale or rent around my hometown.',
     'To build and run a whole product, I designed the UI, coded the front end and the back end, and implemented SEO.'
-  ] },
-  radjastone: { stack: ['React', 'GSAP', 'Sass', 'Strapi CMS', 'Nginx', 'Google Cloud'], facts: [
-    'Company website for an Indonesian firm doing architecture, interior and exterior design in natural stone.',
-    'From UI/UX design to build, with GSAP animation and a Strapi CMS so the owner can update the content himself.'
   ] }
 };
 document.getElementById('page')!.innerHTML = `

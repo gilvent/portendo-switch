@@ -66,20 +66,6 @@ const homesFront: Paint = (g, W, H, m) => {
   g.fillStyle = '#23262b'; for (const wx of [7.3, 8.3, 9.2]) { g.beginPath(); g.arc(wx * m, yb - .18 * m, .2 * m, 0, 7); g.fill(); }
   g.fillStyle = BASE; g.fillRect(.1 * m, yb, W - .2 * m, .3 * m);
 };
-// A stone yard: a stepped wall of slabs with one arch; leaning samples.
-const stoneBack: Paint = (g, W, H, m) => {
-  base(g, W, H, m);
-  const yb = H - .3 * m, tones = ['#d8c390', '#c2b28a', '#a89a7a', '#e2d6b6'];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 9 - r; c++) { g.fillStyle = tones[(r + c) % 4]; g.fillRect((.4 + r * .3 + c * .76) * m, yb - (r + 1) * .45 * m, .72 * m, .41 * m); }
-  g.fillStyle = '#3a3430'; g.beginPath(); g.moveTo(3.2 * m, yb); g.lineTo(3.2 * m, yb - .8 * m); g.arc(3.65 * m, yb - .8 * m, .45 * m, Math.PI, 0); g.lineTo(4.1 * m, yb); g.fill();
-};
-const stoneFront: Paint = (g, W, H, m) => {
-  const yb = H - .3 * m;
-  ['#d8c390', '#a89a7a', '#e2d6b6'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); const x = (.6 + i * .7) * m; g.moveTo(x, yb); g.lineTo(x + .25 * m, yb - 1.2 * m); g.lineTo(x + .75 * m, yb - 1.15 * m); g.lineTo(x + .55 * m, yb); g.fill(); });
-  g.fillStyle = '#9a8e78'; g.beginPath(); g.moveTo(7.8 * m, yb); g.lineTo(7.9 * m, yb - .9 * m); g.lineTo(9.2 * m, yb - 1 * m); g.lineTo(9.5 * m, yb); g.fill();
-  g.strokeStyle = '#6f6656'; g.lineWidth = .04 * m; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo((8.1 + i * .3) * m, yb - .8 * m); g.lineTo((8.2 + i * .3) * m, yb - .5 * m); g.stroke(); }
-  g.fillStyle = BASE; g.fillRect(.1 * m, yb, W - .2 * m, .3 * m);
-};
 // Home, at night: town blocks, lit windows, his one warm window, a moon.
 const nightBack: Paint = (g, W, H, m) => {
   base(g, W, H, m, '#1c2647');
@@ -100,6 +86,5 @@ const nightFront: Paint = (g, W, H, m) => {
 export const CREST: Record<StationId, { back: Paint; front: Paint; night?: boolean }> = {
   blibli: { back: blibliBack, front: blibliFront },
   moperty: { back: homesBack, front: homesFront },
-  radjastone: { back: stoneBack, front: stoneFront },
   home: { back: nightBack, front: nightFront, night: true }
 };

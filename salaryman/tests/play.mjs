@@ -30,16 +30,31 @@ await waitFor(s => s.phase === 'stand', 12000); console.log(T(), 'stand'); await
 await holdUntil(((await g()).x < 0) ? 'ArrowRight' : 'ArrowLeft', s => s.near === 'doors', 6000);
 await p.keyboard.press('Space');
 await waitFor(s => s.place?.startsWith('stop-'), 6000); console.log(T(), 'first stop', (await g()).place); await p.waitForTimeout(900); await shot('08-stop');
-for (let k = 0; k < 8; k++) { const v = await g(); if (v.place?.startsWith('stop-') === false) break; await holdUntil('ArrowRight', s => s.near && s.near !== 'visit', 6000); const n = await g(); if (!n.near || n.near === 'back') break; await p.keyboard.press('Space'); await p.waitForTimeout(500); if (k === 0) await shot('09-mech'); await holdUntil('ArrowRight', s => !s.near, 2000); }
-console.log(T(), 'holes', (await g()).holes);
-await holdUntil('ArrowRight', s => s.near === 'back', 8000); await shot('10-end'); await p.keyboard.press('Space');
+// Two toys played badly: both are lost, and neither may trap him.
+await holdUntil('ArrowRight', s => s.near === 'lamp', 9000); await p.keyboard.press('Space'); await p.waitForTimeout(700); await shot('09-trial');
+await p.keyboard.press('a'); await p.waitForFunction(() => !window.__game.trial); console.log(T(), 'lamp: stars', (await g()).holes);
+await holdUntil('ArrowRight', s => s.near === 'cans', 9000); await p.keyboard.press('Space'); await p.waitForTimeout(400); await p.keyboard.down('a');
+await p.waitForFunction(() => !window.__game.trial, null, { timeout: 12000 }); await p.keyboard.up('a'); console.log(T(), 'cans pulled right through: stars', (await g()).holes);
+// The thumb is still on X when it ends: the ticket stays where it is.
+for (let k = 0; k < 6; k++) { await p.keyboard.press('x'); await p.waitForTimeout(120); } console.log(T(), 'X after it ended, ticket:', await p.getAttribute('.ticket-layer', 'data-state'));
+await p.waitForTimeout(1200);
+await holdUntil('ArrowRight', s => s.near === 'back', 20000); await shot('10-end'); await p.keyboard.press('Space');
 await waitFor(s => s.place === 'car' && !s.busy, 6000); console.log(T(), 'reboarded');
 // Ride 2: hold on during the chime.
 await waitFor(s => s.phase === 'chime', 4000); await p.waitForTimeout(300);
 await p.keyboard.press('Space'); await p.waitForTimeout(500); console.log(T(), 'holding?', (await g()).hang); await shot('11-hold');
 await waitFor(s => s.phase === 'cruise', 4000); await p.waitForTimeout(300); console.log(T(), 'after accel', await g());
 await waitFor(s => s.phase === 'stand', 12000); console.log(T(), 'stand 2');
-// Miss the stop on purpose: the doors should close and go on.
-await waitFor(s => s.phase === 'closing' || s.phase === 'chime', 12000); console.log(T(), 'missed stop -> train goes on');
+// Stand still: the train waits.
+await p.waitForTimeout(9000); console.log(T(), 'nine seconds later, still', (await g()).phase);
+// The end of the line, and another day: what he won stays his.
+await p.evaluate(() => { const G = window.__game; G.save.holes.push('blibli/till'); G.save.next = 2; G.emit('getoff', 2); });
+await waitFor(s => s.place === 'home' && !s.busy); await holdUntil('ArrowRight', s => s.near === 'tap-out', 9000); await p.keyboard.press('Space');
+await p.waitForSelector('.endcard.in', { timeout: 20000 }); await p.waitForTimeout(600); await shot('12-card'); console.log(T(), await p.textContent('.ec-note'));
+await p.click('[data-testid=ride-again]'); await waitFor(s => s.place === 'platform' && !s.busy); await p.waitForTimeout(500);
+await holdUntil('ArrowRight', s => s.near === 'gate', 6000); await p.keyboard.press('Space'); await p.waitForTimeout(1200); await shot('13-again');
+console.log(T(), 'again', await g());
+await waitFor(s => true); await p.waitForTimeout(2600); await holdUntil('ArrowRight', s => s.near === 'door', 9000); await p.keyboard.press('Space');
+await waitFor(s => s.place === 'car' && s.mode === 'docked'); console.log(T(), 'docked again');
 console.log('errors', errs);
 await b.close();
